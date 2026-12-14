@@ -198,4 +198,92 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Keyboard Action'), findsNothing);
   });
+
+  testWidgets(
+    'ChatContextMenuThemeData typography and icon size tokens propagate to all sub-widgets',
+    (WidgetTester tester) async {
+      final ChatContextMenuThemeData customTheme = ChatContextMenuThemeData.light().copyWith(
+        defaultTextStyle: const TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.4,
+          decoration: TextDecoration.none,
+        ),
+        labelStyle: const TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w700,
+          decoration: TextDecoration.none,
+        ),
+        badgeTextStyle: const TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
+          decoration: TextDecoration.none,
+        ),
+        reactionEmojiStyle: const TextStyle(
+          fontSize: 24,
+          height: 1.2,
+          decoration: TextDecoration.none,
+        ),
+        iconSize: 22.0,
+        submenuIndicatorSize: 16.0,
+        moreReactionIconSize: 20.0,
+      );
+
+      await tester.pumpWidget(
+        _TestApp(
+          child: ChatContextMenuTheme(
+            data: customTheme,
+            child: Center(
+              child: ChatContextMenu(
+                triggerConfig: const ChatContextMenuTriggerConfig.tap(),
+                panelLayout: ChatContextMenuPanelLayout.verticalList,
+                reactions: const <ChatContextMenuReaction>[
+                  ChatContextMenuReaction(id: 'fire', emoji: '🔥'),
+                ],
+                onMoreReactionsTap: () {},
+                actions: const <ChatContextMenuAction>[
+                  ChatContextMenuAction(
+                    label: 'Themed Action',
+                    icon: CupertinoIcons.doc_on_doc,
+                    badge: 'HOT',
+                    subActions: <ChatContextMenuAction>[
+                      ChatContextMenuAction(label: 'Sub Item'),
+                    ],
+                  ),
+                ],
+                child: const SizedBox(
+                  width: 140,
+                  height: 44,
+                  child: Center(child: Text('Theme Target')),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Theme Target'));
+      await tester.pumpAndSettle();
+
+      final Text labelWidget = tester.widget<Text>(find.text('Themed Action'));
+      expect(labelWidget.style?.fontSize, 16);
+      expect(labelWidget.style?.fontWeight, FontWeight.w700);
+
+      final Text badgeWidget = tester.widget<Text>(find.text('HOT'));
+      expect(badgeWidget.style?.fontSize, 11);
+      expect(badgeWidget.style?.fontWeight, FontWeight.w800);
+
+      final Text emojiWidget = tester.widget<Text>(find.text('🔥'));
+      expect(emojiWidget.style?.fontSize, 24);
+
+      final Icon actionIcon = tester.widget<Icon>(find.byIcon(CupertinoIcons.doc_on_doc));
+      expect(actionIcon.size, 22.0);
+
+      final Icon chevronIcon = tester.widget<Icon>(find.byIcon(CupertinoIcons.chevron_right));
+      expect(chevronIcon.size, 16.0);
+
+      final Icon moreIcon = tester.widget<Icon>(find.byIcon(CupertinoIcons.add));
+      expect(moreIcon.size, 20.0);
+    },
+  );
 }

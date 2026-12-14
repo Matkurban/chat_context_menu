@@ -170,7 +170,7 @@ class _ChatContextMenuPanelState extends State<ChatContextMenuPanel> {
             for (int i = 0; i < actions.length; i++) ...<Widget>[
               if (i > 0)
                 Container(
-                  width: 0.75,
+                  width: theme.dividerThickness,
                   height: 16,
                   margin: const EdgeInsets.symmetric(horizontal: 2),
                   color: theme.dividerColor,
@@ -206,7 +206,7 @@ class _ChatContextMenuPanelState extends State<ChatContextMenuPanel> {
                   onActivate: _popSubmenu,
                 ),
                 Container(
-                  height: 0.75,
+                  height: theme.dividerThickness,
                   margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   color: theme.dividerColor,
                 ),
@@ -214,7 +214,7 @@ class _ChatContextMenuPanelState extends State<ChatContextMenuPanel> {
               for (int i = 0; i < actions.length; i++) ...<Widget>[
                 if (i > 0 && actions[i].isDestructive && !actions[i - 1].isDestructive)
                   Container(
-                    height: 0.75,
+                    height: theme.dividerThickness,
                     margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     color: theme.dividerColor,
                   ),

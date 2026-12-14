@@ -352,12 +352,7 @@ class ChatContextRoute<T> extends PageRoute<T> {
       ChatContextMenuTheme(
         data: themeData,
         child: DefaultTextStyle.merge(
-          style: TextStyle(
-            color: themeData.textColor,
-            fontSize: 13,
-            fontWeight: FontWeight.w400,
-            decoration: TextDecoration.none,
-          ),
+          style: themeData.resolvedDefaultTextStyle,
           child: content,
         ),
       ),

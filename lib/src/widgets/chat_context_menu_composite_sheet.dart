@@ -28,7 +28,7 @@ class ChatContextMenuCompositeSheet extends StatelessWidget {
   /// - [onMoreReactionsTap]: 可选的回应栏 `+` 更多回调 / Optional `+` callback on the reaction bar.
   /// - [customContent]: 可选的自定义菜单内容组件（存在时替代预设操作面板） / Optional custom content widget displayed instead of the default panel.
   /// - [onDismiss]: 关闭菜单回调 / Callback invoked to dismiss the menu.
-  /// - [reactionBarSpacing]: 回应栏与菜单主体外壳之间的垂直间距，默认 `8.0` / Vertical gap between the reaction bar and the menu body shell, defaults to `8.0`.
+  /// - [reactionBarSpacing]: 回应栏与菜单主体外壳之间的垂直间距；为 `null` 时使用主题 `reactionBarSpacing` / Vertical gap between the reaction bar and the menu body shell; falls back to theme `reactionBarSpacing` when null.
   /// - [style]: 可选的菜单外壳样式配置；传入时自动用 [ChatContextMenuShell] 仅包裹菜单主体 / Optional shell style configuration; when provided, wraps only the menu body in [ChatContextMenuShell].
   /// - [resolvedBackgroundColor]: 解析后的表面背景色 / Resolved surface background color.
   /// - [resolvedBorderRadius]: 解析后的菜单主体圆角 / Resolved border radius for the menu body shell.
@@ -45,7 +45,7 @@ class ChatContextMenuCompositeSheet extends StatelessWidget {
     this.onMoreReactionsTap,
     this.customContent,
     this.onDismiss,
-    this.reactionBarSpacing = 8.0,
+    this.reactionBarSpacing,
     this.style,
     this.resolvedBackgroundColor,
     this.resolvedBorderRadius,
@@ -90,10 +90,10 @@ class ChatContextMenuCompositeSheet extends StatelessWidget {
   /// Dismiss callback.
   final VoidCallback? onDismiss;
 
-  /// 回应栏与菜单主体之间的垂直间距。
+  /// 回应栏与菜单主体之间的可选垂直间距（为空时继承主题配置）。
   ///
-  /// Vertical spacing between the reaction bar and the menu body shell.
-  final double reactionBarSpacing;
+  /// Optional vertical spacing between the reaction bar and the menu body shell (defaults to theme).
+  final double? reactionBarSpacing;
 
   /// 可选菜单外壳样式配置；提供时由本组件内部仅用 [ChatContextMenuShell] 包裹菜单主体。
   ///
@@ -183,25 +183,21 @@ class ChatContextMenuCompositeSheet extends StatelessWidget {
       if (body == null) {
         content = reactionBar;
       } else {
+        final double effectiveGap = reactionBarSpacing ?? theme.reactionBarSpacing;
         final bool reactionOnBottom =
             verticalArrowDirection == ArrowVerticalDirection.up || horizontalArrowDirection != null;
         content = Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: reactionOnBottom
-              ? <Widget>[body, SizedBox(height: reactionBarSpacing), reactionBar]
-              : <Widget>[reactionBar, SizedBox(height: reactionBarSpacing), body],
+              ? <Widget>[body, SizedBox(height: effectiveGap), reactionBar]
+              : <Widget>[reactionBar, SizedBox(height: effectiveGap), body],
         );
       }
     }
 
     return DefaultTextStyle.merge(
-      style: TextStyle(
-        color: theme.textColor,
-        fontSize: 13,
-        fontWeight: FontWeight.w400,
-        decoration: TextDecoration.none,
-      ),
+      style: theme.resolvedDefaultTextStyle,
       child: content,
     );
   }

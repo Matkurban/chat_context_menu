@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 
 /// `ChatSelectableText` 的多端按需手势识别协调器：闲置时保持零识别器分配，仅在首次按压时按需创建单击/双击/三击/右键、长按与桌面鼠标划选识别器。
@@ -146,7 +147,9 @@ class SelectableGestureCoordinator {
               ..dragStartBehavior = DragStartBehavior.down
               ..onStart = onMouseDragStart
               ..onUpdate = onMouseDragUpdate
-              ..onEnd = (_) => onMouseDragEnd()
+              ..onEnd = (DragEndDetails _) {
+                onMouseDragEnd();
+              }
               ..onCancel = onMouseDragEnd;
         mouseDrag.addPointer(event);
       }

@@ -94,20 +94,13 @@ class _ChatContextMenuReactionItemState extends State<ChatContextMenuReactionIte
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: backgroundColor,
-                borderRadius: const BorderRadius.all(Radius.circular(18)),
+                borderRadius: theme.reactionItemBorderRadius,
               ),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
                 child:
                     widget.reaction.customWidget ??
-                    Text(
-                      widget.reaction.emoji,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        height: 1.1,
-                        decoration: TextDecoration.none,
-                      ),
-                    ),
+                    Text(widget.reaction.emoji, style: theme.reactionEmojiStyle),
               ),
             ),
           ),

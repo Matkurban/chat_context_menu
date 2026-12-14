@@ -73,18 +73,14 @@ class ChatContextMenuReactionBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ChatContextMenuThemeData theme = ChatContextMenuTheme.resolve(context);
-    final BorderSide resolvedSide = border ?? BorderSide(color: theme.borderColor, width: 0.75);
+    final BorderSide resolvedSide =
+        border ?? BorderSide(color: theme.borderColor, width: theme.borderWidth);
     final Color resolvedColor = backgroundColor ?? theme.surfaceColor;
     final List<BoxShadow> resolvedShadows = shadows ?? theme.shadows;
-    const BorderRadius pillRadius = BorderRadius.all(Radius.circular(24));
+    final BorderRadius pillRadius = theme.reactionBarBorderRadius;
 
     final Widget pillContent = DefaultTextStyle.merge(
-      style: TextStyle(
-        color: theme.textColor,
-        fontSize: 13,
-        fontWeight: FontWeight.w400,
-        decoration: TextDecoration.none,
-      ),
+      style: theme.resolvedDefaultTextStyle,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
         child: SingleChildScrollView(
@@ -112,7 +108,11 @@ class ChatContextMenuReactionBar extends StatelessWidget {
                           width: 30,
                           height: 30,
                           child: Center(
-                            child: Icon(CupertinoIcons.add, size: 16, color: theme.textColor),
+                            child: Icon(
+                              CupertinoIcons.add,
+                              size: theme.moreReactionIconSize,
+                              color: theme.iconColor,
+                            ),
                           ),
                         ),
                       ),

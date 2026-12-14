@@ -107,9 +107,13 @@ class _ChatContextMenuActionTileState extends State<ChatContextMenuActionTile> {
 
     final Widget? iconContent =
         action.iconWidget ??
-        (action.icon != null ? Icon(action.icon, size: 18, color: iconColor) : null);
+        (action.icon != null ? Icon(action.icon, size: theme.iconSize, color: iconColor) : null);
 
     final TextStyle resolvedLabelStyle = theme.labelStyle.copyWith(color: foregroundColor);
+    final TextStyle resolvedGridLabelStyle = theme.gridLabelStyle.copyWith(color: foregroundColor);
+    final TextStyle resolvedBadgeStyle = theme.badgeTextStyle.copyWith(
+      color: theme.badgeTextStyle.color ?? theme.badgeTextColor,
+    );
 
     final Widget content = switch (widget.layout) {
       ChatContextMenuPanelLayout.grid => Padding(
@@ -130,20 +134,11 @@ class _ChatContextMenuActionTileState extends State<ChatContextMenuActionTile> {
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           color: theme.badgeBackgroundColor,
-                          borderRadius: const BorderRadius.all(Radius.circular(8)),
+                          borderRadius: theme.badgeBorderRadius,
                         ),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                          child: Text(
-                            action.badge!,
-                            style: TextStyle(
-                              color: theme.badgeTextColor,
-                              fontSize: 9,
-                              fontWeight: FontWeight.w600,
-                              height: 1.1,
-                              decoration: TextDecoration.none,
-                            ),
-                          ),
+                          child: Text(action.badge!, style: resolvedBadgeStyle),
                         ),
                       ),
                     ),
@@ -155,7 +150,7 @@ class _ChatContextMenuActionTileState extends State<ChatContextMenuActionTile> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: resolvedLabelStyle.copyWith(fontSize: 12),
+              style: resolvedGridLabelStyle,
             ),
           ],
         ),
@@ -169,7 +164,11 @@ class _ChatContextMenuActionTileState extends State<ChatContextMenuActionTile> {
             Text(action.label, maxLines: 1, style: resolvedLabelStyle),
             if (action.hasSubActions) ...<Widget>[
               const SizedBox(width: 4),
-              Icon(CupertinoIcons.chevron_right, size: 14, color: theme.secondaryTextColor),
+              Icon(
+                CupertinoIcons.chevron_right,
+                size: theme.submenuIndicatorSize,
+                color: theme.secondaryTextColor,
+              ),
             ],
           ],
         ),
@@ -193,20 +192,11 @@ class _ChatContextMenuActionTileState extends State<ChatContextMenuActionTile> {
               DecoratedBox(
                 decoration: BoxDecoration(
                   color: theme.badgeBackgroundColor,
-                  borderRadius: const BorderRadius.all(Radius.circular(8)),
+                  borderRadius: theme.badgeBorderRadius,
                 ),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  child: Text(
-                    action.badge!,
-                    style: TextStyle(
-                      color: theme.badgeTextColor,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                      height: 1.1,
-                      decoration: TextDecoration.none,
-                    ),
-                  ),
+                  child: Text(action.badge!, style: resolvedBadgeStyle),
                 ),
               ),
             ],
@@ -219,7 +209,11 @@ class _ChatContextMenuActionTileState extends State<ChatContextMenuActionTile> {
             ],
             if (action.hasSubActions) ...<Widget>[
               const SizedBox(width: 8),
-              Icon(CupertinoIcons.chevron_right, size: 14, color: theme.secondaryTextColor),
+              Icon(
+                CupertinoIcons.chevron_right,
+                size: theme.submenuIndicatorSize,
+                color: theme.secondaryTextColor,
+              ),
             ],
           ],
         ),
@@ -254,7 +248,7 @@ class _ChatContextMenuActionTileState extends State<ChatContextMenuActionTile> {
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: backgroundColor,
-              borderRadius: const BorderRadius.all(Radius.circular(8)),
+              borderRadius: theme.tileBorderRadius,
             ),
             child: content,
           ),

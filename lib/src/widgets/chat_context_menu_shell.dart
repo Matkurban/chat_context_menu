@@ -142,12 +142,7 @@ class ChatContextMenuShell extends StatelessWidget {
 
     final EdgeInsetsGeometry arrowInsets = shape.dimensions;
     final Widget innerContent = DefaultTextStyle.merge(
-      style: TextStyle(
-        color: theme.textColor,
-        fontSize: 13,
-        fontWeight: FontWeight.w400,
-        decoration: TextDecoration.none,
-      ),
+      style: theme.resolvedDefaultTextStyle,
       child: Padding(
         padding: padding,
         child: constraints == null ? child : ConstrainedBox(constraints: constraints!, child: child),

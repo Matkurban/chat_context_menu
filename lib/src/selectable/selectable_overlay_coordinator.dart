@@ -417,12 +417,7 @@ class SelectableOverlayCoordinator {
           ChatContextMenuTheme(
             data: theme,
             child: DefaultTextStyle.merge(
-              style: TextStyle(
-                color: theme.textColor,
-                fontSize: 13,
-                fontWeight: FontWeight.w400,
-                decoration: TextDecoration.none,
-              ),
+              style: theme.resolvedDefaultTextStyle,
               child: menuWidget,
             ),
           ),
