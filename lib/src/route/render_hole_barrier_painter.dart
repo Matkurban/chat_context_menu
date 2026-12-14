@@ -15,6 +15,7 @@ class RenderHoleBarrierPainter extends RenderBox {
   ///
   /// **参数 / Parameters:**
   /// - [colorAnimation]: 驱动遮罩透明度的颜色动画 / Animated barrier scrim color.
+  /// - [progressAnimation]: 可选的路由进度动画，用于零帧及退场尾帧抑制模糊图层 / Optional route progress animation suppressing blur at progress `0.0`.
   /// - [blurSigma]: 恒定目标背景模糊半径（`<= 0` 关闭模糊） / Constant backdrop blur sigma (`<= 0` disables blur).
   /// - [baseAnchorRectLogical]: 宿主 Overlay 坐标系中的原始未缩放锚点矩形（非镂空模式传 [Rect.zero]） / Unscaled base anchor rectangle (`Rect.zero` when cutout is disabled).
   /// - [barrierAnchorPadding]: 镂空洞相对缩放后锚点的四边外扩留白 / Outward padding around the scaled anchor rect.
@@ -23,6 +24,7 @@ class RenderHoleBarrierPainter extends RenderBox {
   /// - [textDirection]: 文本方向，用于解析圆角 / Text direction used to resolve border radii.
   RenderHoleBarrierPainter({
     required this._colorAnimation,
+    this._progressAnimation,
     this._blurSigma = 0.0,
     required this._baseAnchorRectLogical,
     this._barrierAnchorPadding = EdgeInsets.zero,
@@ -33,6 +35,9 @@ class RenderHoleBarrierPainter extends RenderBox {
 
   /// 遮罩颜色动画备份字段 / Backing field for [colorAnimation].
   Animation<Color?> _colorAnimation;
+
+  /// 路由进度动画备份字段 / Backing field for [progressAnimation].
+  Animation<double>? _progressAnimation;
 
   /// 恒定背景模糊半径备份字段 / Backing field for [blurSigma].
   double _blurSigma;
@@ -82,6 +87,18 @@ class RenderHoleBarrierPainter extends RenderBox {
     if (attached) _colorAnimation.removeListener(_handleAnimationTick);
     _colorAnimation = value;
     if (attached) _colorAnimation.addListener(_handleAnimationTick);
+    markNeedsPaint();
+  }
+
+  /// 可选的路由进度动画 / Optional route progress animation.
+  Animation<double>? get progressAnimation => _progressAnimation;
+
+  /// 更新路由进度动画并在附加态同步监听 / Updates [progressAnimation] and syncs listeners while attached.
+  set progressAnimation(Animation<double>? value) {
+    if (identical(value, _progressAnimation)) return;
+    if (attached) _progressAnimation?.removeListener(_handleAnimationTick);
+    _progressAnimation = value;
+    if (attached) _progressAnimation?.addListener(_handleAnimationTick);
     markNeedsPaint();
   }
 
@@ -219,12 +236,14 @@ class RenderHoleBarrierPainter extends RenderBox {
   void attach(PipelineOwner owner) {
     super.attach(owner);
     _colorAnimation.addListener(_handleAnimationTick);
+    _progressAnimation?.addListener(_handleAnimationTick);
     _anchorScaleAnimation?.addListener(_handleAnimationTick);
   }
 
   @override
   void detach() {
     _colorAnimation.removeListener(_handleAnimationTick);
+    _progressAnimation?.removeListener(_handleAnimationTick);
     _anchorScaleAnimation?.removeListener(_handleAnimationTick);
     super.detach();
   }
@@ -239,9 +258,17 @@ class RenderHoleBarrierPainter extends RenderBox {
 
   @override
   void paint(PaintingContext context, Offset offset) {
+    final double progress = _progressAnimation?.value ?? 1.0;
+    final Color currentColor = _colorAnimation.value ?? const Color(0x00000000);
+    if (progress <= 0.0 && currentColor.a == 0) {
+      _clipRectLayer.layer = null;
+      _clipPathLayer.layer = null;
+      _backdropFilterLayer.layer = null;
+      return;
+    }
+
     final Rect background = Offset.zero & size;
     final RRect holeShape = _resolveHoleShape(background);
-    final Color currentColor = _colorAnimation.value ?? const Color(0x00000000);
 
     if (_blurSigma > 0.0) {
       final ui.ImageFilter blurFilter = _cachedBlurFilter ??= ui.ImageFilter.blur(

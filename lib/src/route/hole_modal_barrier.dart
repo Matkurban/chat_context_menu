@@ -13,6 +13,7 @@ class HoleModalBarrier extends StatelessWidget {
   /// **参数 / Parameters:**
   /// - [key]: 可选组件键 / Optional widget key.
   /// - [animation]: 遮罩颜色动画 / Animated barrier scrim color.
+  /// - [progressAnimation]: 可选的路由进度动画，用于零帧及退场尾帧抑制模糊图层 / Optional route progress animation suppressing blur at progress `0.0`.
   /// - [blurSigma]: 恒定目标背景模糊半径（`<= 0` 关闭模糊） / Constant target backdrop blur sigma (`<= 0` disables blur).
   /// - [baseAnchorRectLogical]: 宿主 Overlay 坐标系中的原始未缩放锚点矩形（非镂空模式传 [Rect.zero]） / Unscaled base anchor rectangle in overlay coordinates (`Rect.zero` when cutout is disabled).
   /// - [barrierAnchorPadding]: 镂空洞相对缩放后锚点矩形的四边外扩留白 / Outward padding applied around the scaled anchor rectangle.
@@ -21,6 +22,7 @@ class HoleModalBarrier extends StatelessWidget {
   const HoleModalBarrier({
     super.key,
     required this.animation,
+    this.progressAnimation,
     this.blurSigma = 0.0,
     required this.baseAnchorRectLogical,
     this.barrierAnchorPadding = EdgeInsets.zero,
@@ -30,6 +32,9 @@ class HoleModalBarrier extends StatelessWidget {
 
   /// 遮罩颜色动画 / Barrier color animation.
   final Animation<Color?> animation;
+
+  /// 可选的路由进度动画 / Optional route progress animation.
+  final Animation<double>? progressAnimation;
 
   /// 恒定目标背景模糊半径 / Constant target barrier backdrop blur sigma.
   final double blurSigma;
@@ -51,6 +56,7 @@ class HoleModalBarrier extends StatelessWidget {
     return SizedBox.expand(
       child: HoleBarrierPainterLayer(
         colorAnimation: animation,
+        progressAnimation: progressAnimation,
         blurSigma: blurSigma,
         baseAnchorRectLogical: baseAnchorRectLogical,
         barrierAnchorPadding: barrierAnchorPadding,

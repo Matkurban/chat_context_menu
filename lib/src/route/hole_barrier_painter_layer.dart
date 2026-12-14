@@ -13,6 +13,7 @@ class HoleBarrierPainterLayer extends LeafRenderObjectWidget {
   /// **参数 / Parameters:**
   /// - [key]: 可选组件键 / Optional widget key.
   /// - [colorAnimation]: 遮罩颜色动画 / Animated barrier scrim color.
+  /// - [progressAnimation]: 可选的路由进度动画，用于零帧及退场尾帧抑制模糊图层 / Optional route progress animation suppressing blur at progress `0.0`.
   /// - [blurSigma]: 恒定背景模糊半径，默认 `0.0` / Constant backdrop blur sigma, defaults to `0.0`.
   /// - [baseAnchorRectLogical]: 原始未缩放锚点矩形（非镂空模式传 [Rect.zero]） / Unscaled base anchor rectangle (`Rect.zero` when cutout is disabled).
   /// - [barrierAnchorPadding]: 镂空洞相对锚点的四边外扩留白 / Outward padding around the scaled anchor rect.
@@ -22,6 +23,7 @@ class HoleBarrierPainterLayer extends LeafRenderObjectWidget {
   const HoleBarrierPainterLayer({
     super.key,
     required this.colorAnimation,
+    this.progressAnimation,
     this.blurSigma = 0.0,
     required this.baseAnchorRectLogical,
     this.barrierAnchorPadding = EdgeInsets.zero,
@@ -32,6 +34,9 @@ class HoleBarrierPainterLayer extends LeafRenderObjectWidget {
 
   /// 遮罩颜色动画 / Animated barrier scrim color.
   final Animation<Color?> colorAnimation;
+
+  /// 可选的路由进度动画 / Optional route progress animation.
+  final Animation<double>? progressAnimation;
 
   /// 恒定背景模糊半径 / Constant backdrop blur sigma.
   final double blurSigma;
@@ -55,6 +60,7 @@ class HoleBarrierPainterLayer extends LeafRenderObjectWidget {
   RenderHoleBarrierPainter createRenderObject(BuildContext context) {
     return RenderHoleBarrierPainter(
       colorAnimation: colorAnimation,
+      progressAnimation: progressAnimation,
       blurSigma: blurSigma,
       baseAnchorRectLogical: baseAnchorRectLogical,
       barrierAnchorPadding: barrierAnchorPadding,
@@ -68,6 +74,7 @@ class HoleBarrierPainterLayer extends LeafRenderObjectWidget {
   void updateRenderObject(BuildContext context, RenderHoleBarrierPainter renderObject) {
     renderObject
       ..colorAnimation = colorAnimation
+      ..progressAnimation = progressAnimation
       ..blurSigma = blurSigma
       ..baseAnchorRectLogical = baseAnchorRectLogical
       ..barrierAnchorPadding = barrierAnchorPadding

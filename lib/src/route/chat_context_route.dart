@@ -23,10 +23,10 @@ import 'package:flutter/widgets.dart';
 
 /// 承载浮动上下文菜单的透明模态路由，支持分离双层悬浮回应栏、近边钉固双向角标定位、单源同步锚点缩放镂空、宿主主题链继承与主题化过渡动画。
 ///
-/// Transparent modal [PageRoute] hosting the floating context menu with split floating reaction
+/// Transparent modal [PopupRoute] hosting the floating context menu with split floating reaction
 /// bar, near-edge-pinned directional arrow placement, single-source synchronized anchor scaling
 /// & cutouts, inherited theme capture, and theme-driven transitions.
-class ChatContextRoute<T> extends PageRoute<T> {
+class ChatContextRoute<T> extends PopupRoute<T> {
   /// 创建一个上下文菜单路由。
   ///
   /// Creates a [ChatContextRoute].
@@ -36,8 +36,6 @@ class ChatContextRoute<T> extends PageRoute<T> {
   /// - [requestFocus]: 是否在推入时请求焦点 / Whether to request focus when pushed.
   /// - [traversalEdgeBehavior]: 焦点遍历边界行为 / Focus traversal edge behavior.
   /// - [directionalTraversalEdgeBehavior]: 方向键焦点遍历边界行为 / Directional focus traversal edge behavior.
-  /// - [fullscreenDialog]: 是否为全屏对话框风格 / Whether this route is a fullscreen dialog.
-  /// - [allowSnapshotting]: 是否允许路由快照 / Whether route snapshotting is allowed.
   /// - [widgetRect]: 锚点在目标 Navigator Overlay 坐标系中的矩形 / Anchor rect in the target navigator's overlay coordinate space.
   /// - [themeData]: 解析后的菜单主题数据 / Resolved menu theme data.
   /// - [capturedThemes]: 从宿主锚点捕获的 [InheritedTheme] 主题链 / Captured host [InheritedTheme] chain.
@@ -62,8 +60,6 @@ class ChatContextRoute<T> extends PageRoute<T> {
     super.requestFocus,
     super.traversalEdgeBehavior,
     super.directionalTraversalEdgeBehavior,
-    super.fullscreenDialog,
-    super.allowSnapshotting,
     required this.widgetRect,
     required this.themeData,
     required this.capturedThemes,
@@ -181,7 +177,7 @@ class ChatContextRoute<T> extends PageRoute<T> {
       end: resolvedBarrierColor,
     );
     if (routeAnim == null) {
-      return kAlwaysCompleteAnimation.drive(CurveTween(curve: barrierCurve)).drive(colorTween);
+      return AlwaysStoppedAnimation<Color?>(resolvedBarrierColor.withValues(alpha: 0.0));
     }
     return _barrierColorAnimation ??= routeAnim
         .drive(CurveTween(curve: barrierCurve))
@@ -213,10 +209,13 @@ class ChatContextRoute<T> extends PageRoute<T> {
   String? get barrierLabel => 'chat_context_menu';
 
   @override
-  bool get opaque => false;
+  bool get maintainState => false;
 
   @override
-  bool get maintainState => false;
+  bool canTransitionTo(TransitionRoute<dynamic> nextRoute) => false;
+
+  @override
+  bool canTransitionFrom(TransitionRoute<dynamic> previousRoute) => false;
 
   @override
   Duration get transitionDuration =>
@@ -228,11 +227,15 @@ class ChatContextRoute<T> extends PageRoute<T> {
 
   @override
   Widget buildModalBarrier() {
+    if (offstage) {
+      return const SizedBox.shrink();
+    }
     if (!_useHoleBarrier && !_useCustomBlurredFullBarrier) {
       return super.buildModalBarrier();
     }
     return HoleModalBarrier(
       animation: _resolvedBarrierColorAnimation,
+      progressAnimation: animation ?? kAlwaysDismissedAnimation,
       blurSigma: barrierStyle.barrierBlurSigma,
       baseAnchorRectLogical: _useHoleBarrier ? widgetRect : Rect.zero,
       barrierAnchorPadding: _useHoleBarrier ? barrierStyle.barrierAnchorPadding : EdgeInsets.zero,
