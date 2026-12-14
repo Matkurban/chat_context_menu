@@ -14,9 +14,9 @@ import 'package:chat_context_menu/src/widgets/chat_context_menu_shell.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-/// 渲染单个独立侧边级联二级子面板浮层的组件：首帧离屏测量后智能定位、左右自动翻转、支持多级嵌套与无 `ClipRect` 淡入轻滑过渡。
+/// 渲染单个独立侧边级联二级子面板浮层的组件：首帧离屏测量后智能定位、左右自动翻转、支持多级嵌套与无 `ClipRect` 淡入轻滑及反向退场过渡。
 ///
-/// Widget rendering a single independent cascading submenu overlay with offscreen measurement, viewport-safe left/right flipping, multi-level nesting, and zero-`ClipRect` fade/slide transitions.
+/// Widget rendering a single independent cascading submenu overlay with offscreen measurement, viewport-safe left/right flipping, multi-level nesting, and zero-`ClipRect` fade/slide entrance and exit transitions.
 class CascadingSubmenuOverlay extends StatefulWidget {
   /// 创建一个独立级联二级子面板浮层组件。
   ///
@@ -38,6 +38,7 @@ class CascadingSubmenuOverlay extends StatefulWidget {
   /// - [shellKey]: 绑定至本级 [ChatContextMenuShell] 的键（供下级子菜单定位使用） / [GlobalKey] attached to this level's [ChatContextMenuShell].
   /// - [activeActionIds]: 各级当前展开项 ID 监听源，用于高亮父级已展开行 / Listenable map of open action IDs per level for parent row highlighting.
   /// - [onOpenedDirectionResolved]: 定位完成后回传是否向左展开的回调 / Callback reporting resolved `openedToLeft` direction.
+  /// - [onRegisterExit]: 注册本级子面板反向退场触发入口的回调 / Callback registering the reverse-exit trigger function for this overlay.
   /// - [onActionTap]: 点击本级操作项时的回调 / Callback invoked when an item in this submenu is tapped.
   /// - [onActionHover]: 鼠标悬停在本级操作项上时的回调 / Callback invoked when hover state changes on an item.
   /// - [onPanelMouseEnter]: 鼠标进入本级子面板区域时的回调（用于取消延迟关闭定时器） / Callback invoked when pointer enters this submenu card.
@@ -57,6 +58,7 @@ class CascadingSubmenuOverlay extends StatefulWidget {
     required this.shellKey,
     required this.activeActionIds,
     this.onOpenedDirectionResolved,
+    this.onRegisterExit,
     required this.onActionTap,
     required this.onActionHover,
     required this.onPanelMouseEnter,
@@ -104,6 +106,16 @@ class CascadingSubmenuOverlay extends StatefulWidget {
   /// 定位完成后通知展开方向的回调 / Callback invoked when left/right placement is resolved.
   final ValueChanged<bool>? onOpenedDirectionResolved;
 
+  /// 注册反向退场触发入口的回调 / Callback registering this overlay's reverse-exit trigger.
+  final ValueChanged<
+    void Function({
+      required Duration delay,
+      Duration? maxReverseDuration,
+      required VoidCallback onFinished,
+    })
+  >?
+  onRegisterExit;
+
   /// 点击本级操作项时的回调 / Callback invoked when an item is activated.
   final void Function(ChatContextMenuAction action, BuildContext tileContext) onActionTap;
 
@@ -118,24 +130,42 @@ class CascadingSubmenuOverlay extends StatefulWidget {
   State<CascadingSubmenuOverlay> createState() => _CascadingSubmenuOverlayState();
 }
 
-/// [CascadingSubmenuOverlay] 的状态实现，负责离屏首帧测量、几何定位与入场动效驱动。
+/// [CascadingSubmenuOverlay] 的状态实现，负责离屏首帧测量、几何定位与双向进退场动效驱动。
 ///
-/// State for [CascadingSubmenuOverlay], managing offscreen measurement, geometry positioning, and entrance animation.
+/// State for [CascadingSubmenuOverlay], managing offscreen measurement, geometry positioning, and forward/reverse animations.
 class _CascadingSubmenuOverlayState extends State<CascadingSubmenuOverlay>
     with SingleTickerProviderStateMixin {
   /// 首帧离屏测量尺寸使用的 [GlobalKey] / [GlobalKey] for initial offscreen measurement.
   final GlobalKey _measureKey = GlobalKey();
 
-  /// 入场淡入轻滑动画控制器 / Entrance fade/slide animation controller.
+  /// 进退场淡入轻滑动画控制器 / Entrance and exit fade/slide animation controller.
   late final AnimationController _controller;
+
+  /// 双向曲线包装动画（区分入场与退场曲线） / Bidirectional curved animation supporting distinct entrance and exit curves.
+  late final CurvedAnimation _curvedAnimation;
 
   /// 定位计算完成后的几何结果 / Resolved placement geometry (`null` while measuring).
   CascadingSubmenuGeometry? _geometry;
+
+  /// 当前是否处于反向退场动画阶段 / Whether this overlay has started its reverse exit transition.
+  bool _isExiting = false;
+
+  /// 退场完成回调是否已触发（防重复回调） / Guard ensuring the exit completion callback runs at most once.
+  bool _exitCompleted = false;
+
+  /// 基础反向退场曲线（用于拼接交错延迟区间） / Base exit curve wrapped with stagger [Interval] when delayed.
+  Curve _baseReverseCurve = Curves.easeInCubic;
 
   @override
   void initState() {
     super.initState();
     _controller = AnimationController(vsync: this, duration: Duration.zero);
+    _curvedAnimation = CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+    widget.onRegisterExit?.call(_startExit);
     WidgetsBinding.instance.addPostFrameCallback((_) => _measureAndPosition());
   }
 
@@ -143,7 +173,7 @@ class _CascadingSubmenuOverlayState extends State<CascadingSubmenuOverlay>
   ///
   /// Reads measured submenu size, computes viewport-safe placement, and starts the entrance animation.
   void _measureAndPosition() {
-    if (!mounted) return;
+    if (!mounted || _isExiting) return;
     final RenderBox? box = _measureKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize) return;
 
@@ -158,6 +188,11 @@ class _CascadingSubmenuOverlayState extends State<CascadingSubmenuOverlay>
     if (effectiveOverlay.isEmpty) return;
 
     _controller.duration = motion.cascadingSubmenuDuration;
+    _controller.reverseDuration = motion.cascadingSubmenuExitDuration;
+    _baseReverseCurve = motion.cascadingSubmenuExitCurve;
+    _curvedAnimation.curve = motion.cascadingSubmenuCurve;
+    _curvedAnimation.reverseCurve = _baseReverseCurve;
+
     final CascadingSubmenuGeometry geometry = CascadingSubmenuPositionCalculator.compute(
       submenuSize: box.size,
       overlaySize: effectiveOverlay,
@@ -178,8 +213,59 @@ class _CascadingSubmenuOverlayState extends State<CascadingSubmenuOverlay>
     _controller.forward();
   }
 
+  /// 启动本级子面板的反向淡出轻滑退场动画并在结束时通知协调器回收浮层。
+  ///
+  /// Starts the Ticker-synchronized reverse fade/slide exit animation with optional stagger [delay] and [maxReverseDuration] clamping, invoking [onFinished] once complete.
+  ///
+  /// **参数 / Parameters:**
+  /// - [delay]: 交错退场延迟时长（通过反向曲线区间同步驱动） / Stagger delay encoded into the reverse curve interval.
+  /// - [maxReverseDuration]: 可选单级退场时长上限，用于确保子面板先于主面板完成退场 / Optional maximum per-level reverse duration cap.
+  /// - [onFinished]: 退场完成后的回收回调（至多触发一次） / Cleanup callback invoked at most once when finished.
+  void _startExit({
+    required Duration delay,
+    Duration? maxReverseDuration,
+    required VoidCallback onFinished,
+  }) {
+    if (_isExiting) return;
+    _isExiting = true;
+    if (mounted) setState(() {});
+
+    void finishOnce() {
+      if (_exitCompleted) return;
+      _exitCompleted = true;
+      onFinished();
+    }
+
+    Duration baseReverse = _controller.reverseDuration ?? Duration.zero;
+    if (maxReverseDuration != null &&
+        maxReverseDuration >= Duration.zero &&
+        baseReverse > maxReverseDuration) {
+      baseReverse = maxReverseDuration;
+    }
+    if (!mounted || _controller.value <= 0.0 || baseReverse == Duration.zero) {
+      finishOnce();
+      return;
+    }
+    if (delay > Duration.zero) {
+      final Duration totalReverse = delay + baseReverse;
+      final double activeFraction = (baseReverse.inMicroseconds / totalReverse.inMicroseconds)
+          .clamp(0.01, 1.0);
+      _controller.reverseDuration = totalReverse;
+      _curvedAnimation.reverseCurve = Interval(
+        0.0,
+        activeFraction,
+        curve: _baseReverseCurve.flipped,
+      );
+    } else {
+      _controller.reverseDuration = baseReverse;
+      _curvedAnimation.reverseCurve = _baseReverseCurve.flipped;
+    }
+    _controller.reverse().whenCompleteOrCancel(finishOnce);
+  }
+
   @override
   void dispose() {
+    _curvedAnimation.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -269,18 +355,18 @@ class _CascadingSubmenuOverlayState extends State<CascadingSubmenuOverlay>
 
     final ChatContextMenuSubmenuTransitionBuilder? customTransition =
         widget.submenuTransitionBuilder ?? motion.submenuTransitionBuilder;
-    final Animation<double> curved = _controller.drive(
-      CurveTween(curve: motion.cascadingSubmenuCurve),
-    );
     final double slide = motion.cascadingSubmenuSlideOffset;
     final double beginDx = geometry.openedToLeft ? slide : -slide;
 
     final Widget animatedCard = customTransition != null
-        ? customTransition(context, _controller, true, true, constrainedCard)
+        ? customTransition(context, _curvedAnimation, !_isExiting, !_isExiting, constrainedCard)
         : FadeTransition(
-            opacity: curved,
+            opacity: _curvedAnimation,
             child: SlideTransition(
-              position: Tween<Offset>(begin: Offset(beginDx, 0), end: Offset.zero).animate(curved),
+              position: Tween<Offset>(
+                begin: Offset(beginDx, 0),
+                end: Offset.zero,
+              ).animate(_curvedAnimation),
               child: constrainedCard,
             ),
           );
@@ -288,7 +374,10 @@ class _CascadingSubmenuOverlayState extends State<CascadingSubmenuOverlay>
     return Positioned(
       left: geometry.offset.dx,
       top: geometry.offset.dy,
-      child: MouseRegion(onEnter: (_) => widget.onPanelMouseEnter(), child: animatedCard),
+      child: IgnorePointer(
+        ignoring: _isExiting,
+        child: MouseRegion(onEnter: (_) => widget.onPanelMouseEnter(), child: animatedCard),
+      ),
     );
   }
 }

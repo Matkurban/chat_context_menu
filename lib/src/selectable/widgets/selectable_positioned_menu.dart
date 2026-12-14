@@ -4,8 +4,8 @@ import 'package:chat_context_menu/src/enums/arrow_horizontal_direction.dart';
 import 'package:chat_context_menu/src/enums/arrow_vertical_direction.dart';
 import 'package:chat_context_menu/src/enums/chat_context_menu_animation_style.dart';
 import 'package:chat_context_menu/src/enums/chat_context_menu_panel_layout.dart';
-import 'package:chat_context_menu/src/enums/chat_context_menu_submenu_mode.dart';
 import 'package:chat_context_menu/src/enums/chat_context_menu_position_mode.dart';
+import 'package:chat_context_menu/src/enums/chat_context_menu_submenu_mode.dart';
 import 'package:chat_context_menu/src/layout/menu_position_calculator.dart';
 import 'package:chat_context_menu/src/models/chat_context_menu_action.dart';
 import 'package:chat_context_menu/src/models/chat_context_menu_animation_config.dart';
@@ -22,9 +22,9 @@ import 'package:chat_context_menu/src/widgets/chat_context_menu_composite_sheet.
 import 'package:chat_context_menu/src/widgets/chat_context_menu_sheet_transition.dart';
 import 'package:flutter/widgets.dart';
 
-/// 可选择文本的智能定位与近边钉固菜单浮层组件，复用 [MenuPositionCalculator] 统一实现纵/横向、`outside`/`pointer`、双层分离悬浮回应栏与子菜单形变零漂移对齐。
+/// 可选择文本的智能定位与近边钉固菜单浮层组件，复用 [MenuPositionCalculator] 统一实现视口裁剪、纵/横向、`outside`/`pointer`、双层分离悬浮回应栏与子菜单形变零漂移对齐。
 ///
-/// Positioned overlay menu widget for `ChatSelectableText`, sharing [MenuPositionCalculator] for vertical/horizontal placement, `outside`/`pointer` modes, split floating reaction bar, and near-edge-pinned zero-drift submenu morphing.
+/// Positioned overlay menu widget for `ChatSelectableText`, sharing [MenuPositionCalculator] for viewport-clipped vertical/horizontal placement, `outside`/`pointer` modes, split floating reaction bar, and near-edge-pinned zero-drift submenu morphing.
 class SelectablePositionedMenu extends StatelessWidget {
   /// 创建一个可选择文本定位菜单组件。
   ///
@@ -36,6 +36,7 @@ class SelectablePositionedMenu extends StatelessWidget {
   /// - [selection]: 当前文本选区 / Active [TextSelection].
   /// - [textOverlayOffset]: 文本左上角在目标 Overlay 坐标系中的偏移 / Text origin in the target overlay coordinate space.
   /// - [pointerOverlayPosition]: 可选的触发按压点（Overlay 坐标系） / Optional activation pointer coordinate in overlay space.
+  /// - [viewportOverlayRect]: 可选的外层滚动视口矩形（Overlay 坐标系），用于裁剪超长选区并检测滚出视口 / Optional enclosing scrollable viewport rect in overlay coordinates for selection clipping.
   /// - [overlaySize]: 目标 Overlay 尺寸；为 `null` 时回退至 `MediaQuery` / Target overlay size, falling back to `MediaQuery`.
   /// - [handleSize]: 手柄宽度（用于 `outside` 模式下避让手柄） / Selection handle size used to add clearance in `outside` mode.
   /// - [menuSize]: 测量得到的菜单组合容器尺寸 / Measured composite menu size.
@@ -60,6 +61,7 @@ class SelectablePositionedMenu extends StatelessWidget {
     required this.selection,
     required this.textOverlayOffset,
     this.pointerOverlayPosition,
+    this.viewportOverlayRect,
     this.overlaySize,
     required this.handleSize,
     required this.menuSize,
@@ -91,6 +93,9 @@ class SelectablePositionedMenu extends StatelessWidget {
 
   /// 触发点在目标 Overlay 坐标系中的坐标 / Activation pointer position in overlay coordinates.
   final Offset? pointerOverlayPosition;
+
+  /// 可选外层滚动视口矩形（Overlay 坐标系） / Optional enclosing scrollable viewport rect in overlay coordinates.
+  final Rect? viewportOverlayRect;
 
   /// 目标 Overlay 尺寸 / Target overlay size.
   final Size? overlaySize;
@@ -185,6 +190,23 @@ class SelectablePositionedMenu extends StatelessWidget {
       );
     }
 
+    Rect clipBounds = Offset.zero & effectiveOverlaySize;
+    if (viewportOverlayRect != null && viewportOverlayRect!.isFinite) {
+      clipBounds = clipBounds.intersect(viewportOverlayRect!);
+    }
+    final Rect visibleSelectionRect = selectionRectOverlay.intersect(clipBounds);
+    if (!visibleSelectionRect.isFinite ||
+        visibleSelectionRect.width <= 0 ||
+        visibleSelectionRect.height <= 0) {
+      return const SizedBox.shrink();
+    }
+
+    final bool pointerVisible =
+        pointerOverlayPosition != null &&
+        pointerOverlayPosition!.dy >= visibleSelectionRect.top - 0.5 &&
+        pointerOverlayPosition!.dy <= visibleSelectionRect.bottom + 0.5;
+    final Offset? effectivePointerPosition = pointerVisible ? pointerOverlayPosition : null;
+
     final double resolvedStyleSpacing = style.spacing ?? shell.spacing;
     final double resolvedArrowHeight = style.arrowHeight ?? shell.arrowHeight;
     final double resolvedArrowWidth = style.arrowWidth ?? shell.arrowWidth;
@@ -193,24 +215,25 @@ class SelectablePositionedMenu extends StatelessWidget {
         style.layoutConstraints ?? shell.layoutConstraints;
 
     final bool isPointerMode =
-        style.positionMode == ChatContextMenuPositionMode.pointer && pointerOverlayPosition != null;
+        style.positionMode == ChatContextMenuPositionMode.pointer &&
+        effectivePointerPosition != null;
     final double effectiveSpacing = isPointerMode
         ? resolvedStyleSpacing
         : handleSize + resolvedStyleSpacing;
 
     final Rect? pointerRect;
-    if (pointerOverlayPosition == null) {
+    if (effectivePointerPosition == null) {
       pointerRect = null;
     } else if (isPointerMode || style.axis == Axis.horizontal) {
-      pointerRect = Rect.fromCenter(center: pointerOverlayPosition!, width: 1, height: 1);
+      pointerRect = Rect.fromCenter(center: effectivePointerPosition, width: 1, height: 1);
     } else {
-      final double pointerLocalY = pointerOverlayPosition!.dy - textOverlayOffset.dy;
+      final double pointerLocalY = effectivePointerPosition.dy - textOverlayOffset.dy;
       final double lineTop = (pointerLocalY / lineHeight).floorToDouble() * lineHeight;
       final double anchorTop = textOverlayOffset.dy + lineTop;
       pointerRect = Rect.fromLTRB(
-        pointerOverlayPosition!.dx,
+        effectivePointerPosition.dx,
         anchorTop,
-        pointerOverlayPosition!.dx,
+        effectivePointerPosition.dx,
         anchorTop + lineHeight,
       );
     }
@@ -222,7 +245,7 @@ class SelectablePositionedMenu extends StatelessWidget {
         ? MenuPositionCalculator.computeHorizontal(
             menuSize: menuSize,
             overlaySize: effectiveOverlaySize,
-            anchorRect: selectionRectOverlay,
+            anchorRect: visibleSelectionRect,
             pointerRect: pointerRect,
             positionMode: style.positionMode,
             mediaPadding: mediaPadding,
@@ -238,7 +261,7 @@ class SelectablePositionedMenu extends StatelessWidget {
         : MenuPositionCalculator.computeVertical(
             menuSize: menuSize,
             overlaySize: effectiveOverlaySize,
-            anchorRect: selectionRectOverlay,
+            anchorRect: visibleSelectionRect,
             pointerRect: pointerRect,
             positionMode: style.positionMode,
             mediaPadding: mediaPadding,
@@ -253,6 +276,8 @@ class SelectablePositionedMenu extends StatelessWidget {
             preferTop: true,
           );
 
+    final bool isOverlaying = geometry.isOverlayingAnchor;
+    final double layoutArrowHeight = isOverlaying ? 0.0 : effectiveArrowHeight;
     final ArrowVerticalDirection? verticalArrow = geometry.verticalArrow;
     final ArrowHorizontalDirection? horizontalArrow = geometry.horizontalArrow;
 
@@ -270,7 +295,7 @@ class SelectablePositionedMenu extends StatelessWidget {
       effectiveArrowOffset = pinVerticalToBottom
           ? (geometry.constrainedSize.height - geometry.arrowOffset)
           : geometry.arrowOffset;
-      visualRight = geometry.menuOffset.dx + geometry.constrainedSize.width + effectiveArrowHeight;
+      visualRight = geometry.menuOffset.dx + geometry.constrainedSize.width + layoutArrowHeight;
       visualBottom = geometry.menuOffset.dy + geometry.constrainedSize.height;
     } else {
       pinVerticalToBottom = verticalArrow == ArrowVerticalDirection.down;
@@ -280,8 +305,7 @@ class SelectablePositionedMenu extends StatelessWidget {
           ? (geometry.constrainedSize.width - geometry.arrowOffset)
           : geometry.arrowOffset;
       visualRight = geometry.menuOffset.dx + geometry.constrainedSize.width;
-      visualBottom =
-          geometry.menuOffset.dy + geometry.constrainedSize.height + effectiveArrowHeight;
+      visualBottom = geometry.menuOffset.dy + geometry.constrainedSize.height + layoutArrowHeight;
     }
 
     final Alignment sizeAlignment = Alignment(
@@ -289,7 +313,7 @@ class SelectablePositionedMenu extends StatelessWidget {
       pinVerticalToBottom ? 1.0 : -1.0,
     );
 
-    final Widget compositeSheet = ChatContextMenuCompositeSheet(
+    final Widget rawCompositeSheet = ChatContextMenuCompositeSheet(
       actions: actions,
       reactions: reactions,
       panelLayout: panelLayout,
@@ -302,24 +326,27 @@ class SelectablePositionedMenu extends StatelessWidget {
       resolvedBackgroundColor: resolvedBackgroundColor,
       resolvedBorderRadius: resolvedBorderRadius,
       resolvedShadows: resolvedShadows,
-      arrowOffset: effectiveArrowOffset,
+      arrowOffset: isOverlaying ? null : effectiveArrowOffset,
       arrowFromEnd: arrowFromEnd,
       panelSizeAlignment: sizeAlignment,
       submenuTransitionBuilder: animationConfig.submenuTransitionBuilder,
       verticalArrowDirection: verticalArrow,
       horizontalArrowDirection: horizontalArrow,
       backdropKey: backdropKey,
+      parentAnimation: animation,
+      parentReverseDuration: animationConfig.resolveReverseDurationWithTheme(motion),
     );
 
-    final Size visualMenuSize = style.axis == Axis.horizontal
-        ? Size(
-            geometry.constrainedSize.width + effectiveArrowHeight,
-            geometry.constrainedSize.height,
-          )
-        : Size(
-            geometry.constrainedSize.width,
-            geometry.constrainedSize.height + effectiveArrowHeight,
+    final Widget compositeSheet = geometry.maxHeight == null
+        ? rawCompositeSheet
+        : ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: geometry.maxHeight!),
+            child: rawCompositeSheet,
           );
+
+    final Size visualMenuSize = style.axis == Axis.horizontal
+        ? Size(geometry.constrainedSize.width + layoutArrowHeight, geometry.constrainedSize.height)
+        : Size(geometry.constrainedSize.width, geometry.constrainedSize.height + layoutArrowHeight);
 
     final Widget animatedMenu;
     if (animationConfig.transitionsBuilder != null) {

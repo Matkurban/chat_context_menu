@@ -17,11 +17,7 @@ class SelectableRichTextPage extends StatefulWidget {
   /// - [key]: 可选组件键 / Optional widget key.
   /// - [themeIcon]: 主题切换按钮图标 / Theme mode icon.
   /// - [onToggleTheme]: 切换主题回调 / Callback to toggle theme mode.
-  const SelectableRichTextPage({
-    super.key,
-    required this.themeIcon,
-    required this.onToggleTheme,
-  });
+  const SelectableRichTextPage({super.key, required this.themeIcon, required this.onToggleTheme});
 
   /// 主题切换图标。
   ///
@@ -49,8 +45,12 @@ class _SelectableRichTextPageState extends State<SelectableRichTextPage> {
   /// 富文本示例气泡的程序化选区控制器。
   ///
   /// Programmatic selection controller for the rich-text bubble.
-  final ChatSelectableTextController _richController =
-      ChatSelectableTextController();
+  final ChatSelectableTextController _richController = ChatSelectableTextController();
+
+  /// 超长可选择文本气泡的程序化选区控制器。
+  ///
+  /// Programmatic selection controller for the oversized selectable text bubble.
+  final ChatSelectableTextController _oversizedController = ChatSelectableTextController();
 
   /// 是否启用手柄拖拽实时放大镜。
   ///
@@ -72,9 +72,7 @@ class _SelectableRichTextPageState extends State<SelectableRichTextPage> {
   void initState() {
     super.initState();
     _linkRecognizer.onTap = () {
-      setState(
-        () => _selectedPreview = 'Tapped inline link: https://flutter.dev',
-      );
+      setState(() => _selectedPreview = 'Tapped inline link: https://flutter.dev');
     };
   }
 
@@ -82,6 +80,7 @@ class _SelectableRichTextPageState extends State<SelectableRichTextPage> {
   void dispose() {
     _linkRecognizer.dispose();
     _richController.dispose();
+    _oversizedController.dispose();
     super.dispose();
   }
 
@@ -108,18 +107,20 @@ class _SelectableRichTextPageState extends State<SelectableRichTextPage> {
               FilterChip(
                 label: const Text('Magnifier'),
                 selected: _enableMagnifier,
-                onSelected: (bool value) =>
-                    setState(() => _enableMagnifier = value),
+                onSelected: (bool value) => setState(() => _enableMagnifier = value),
               ),
               FilterChip(
                 label: const Text('Select All On Activate'),
                 selected: _selectAllOnActivate,
-                onSelected: (bool value) =>
-                    setState(() => _selectAllOnActivate = value),
+                onSelected: (bool value) => setState(() => _selectAllOnActivate = value),
               ),
               FilledButton.tonal(
                 onPressed: () => _richController.selectAll(),
                 child: const Text('Select Rich Bubble'),
+              ),
+              FilledButton.tonal(
+                onPressed: () => _oversizedController.selectAll(),
+                child: const Text('Select Long Bubble'),
               ),
             ],
           ),
@@ -152,10 +153,7 @@ class _SelectableRichTextPageState extends State<SelectableRichTextPage> {
                           children: <InlineSpan>[
                             TextSpan(
                               text: '@Alice ',
-                              style: TextStyle(
-                                color: colors.primary,
-                                fontWeight: FontWeight.w600,
-                              ),
+                              style: TextStyle(color: colors.primary, fontWeight: FontWeight.w600),
                             ),
                             const TextSpan(
                               text: 'Check the v5.0.0 release notes with Emoji 😀🚀🎉 and tap the live link ',
@@ -179,17 +177,11 @@ class _SelectableRichTextPageState extends State<SelectableRichTextPage> {
                           enableMagnifier: _enableMagnifier,
                         ),
                         reactions: <ChatContextMenuReaction>[
-                          for (final String emoji in const <String>[
-                            '👍',
-                            '❤️',
-                            '🔥',
-                          ])
+                          for (final String emoji in const <String>['👍', '❤️', '🔥'])
                             ChatContextMenuReaction(
                               id: emoji,
                               emoji: emoji,
-                              onTap: () => setState(
-                                () => _selectedPreview = 'Reacted with $emoji',
-                              ),
+                              onTap: () => setState(() => _selectedPreview = 'Reacted with $emoji'),
                             ),
                         ],
                         actionsBuilder:
@@ -204,13 +196,8 @@ class _SelectableRichTextPageState extends State<SelectableRichTextPage> {
                                   label: 'Copy',
                                   icon: Icons.copy,
                                   onPressed: () {
-                                    Clipboard.setData(
-                                      ClipboardData(text: selectedText),
-                                    );
-                                    setState(
-                                      () => _selectedPreview =
-                                          'Copied: "$selectedText"',
-                                    );
+                                    Clipboard.setData(ClipboardData(text: selectedText));
+                                    setState(() => _selectedPreview = 'Copied: "$selectedText"');
                                   },
                                 ),
                                 ChatContextMenuAction(
@@ -223,19 +210,13 @@ class _SelectableRichTextPageState extends State<SelectableRichTextPage> {
                                   label: 'Quote',
                                   icon: Icons.format_quote,
                                   onPressed: () {
-                                    setState(
-                                      () => _selectedPreview =
-                                          'Quoted: "$selectedText"',
-                                    );
+                                    setState(() => _selectedPreview = 'Quoted: "$selectedText"');
                                   },
                                 ),
                               ];
                             },
                         onSelectionChanged: (String text) {
-                          setState(
-                            () => _selectedPreview =
-                                'Selected (${text.length}): $text',
-                          );
+                          setState(() => _selectedPreview = 'Selected (${text.length}): $text');
                         },
                       ),
                     ),
@@ -260,15 +241,39 @@ class _SelectableRichTextPageState extends State<SelectableRichTextPage> {
                           enableMagnifier: _enableMagnifier,
                         ),
                         onSelectionChanged: (String text) {
+                          setState(() => _selectedPreview = 'Selected (${text.length}): $text');
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 420),
+                    child: ChatMessageBubble(
+                      sender: 'Architecture Bot',
+                      timestamp: '11:25',
+                      isMe: false,
+                      child: ChatSelectableText(
+                        _oversizedSelectableDocument,
+                        controller: _oversizedController,
+                        style: bodyStyle,
+                        selectionStyle: ChatSelectableSelectionStyle(
+                          selectAllOnActivate: _selectAllOnActivate,
+                          enableMagnifier: _enableMagnifier,
+                        ),
+                        onSelectionChanged: (String text) {
                           setState(
-                            () => _selectedPreview =
-                                'Selected (${text.length}): $text',
+                            () => _selectedPreview = 'Selected oversized (${text.length}): $text',
                           );
                         },
                       ),
                     ),
                   ),
                 ),
+                const SizedBox(height: 160),
               ],
             ),
           ),
@@ -277,3 +282,21 @@ class _SelectableRichTextPageState extends State<SelectableRichTextPage> {
     );
   }
 }
+
+/// 超过 1,000px 高度的多段落可选择长文样例，用于验证滚动视口裁剪、安全重定位与滚出自动隐藏。
+///
+/// Oversized (>1,000px) multi-paragraph selectable text sample for verifying viewport clipping, safe repositioning, and offscreen auto-hide.
+const String _oversizedSelectableDocument =
+    'Oversized Selectable Specification (>1,000px)\n\n'
+    'Paragraph 1 — When a selectable chat message exceeds the scroll viewport height, selecting all text previously pushed the floating context menu offscreen above or below the viewport.\n\n'
+    'Paragraph 2 — With viewport intersection clipping, the selection bounding box is intersected against the ancestor RenderAbstractViewport rect before computing menu placement.\n\n'
+    'Paragraph 3 — If the visible selection band spans the entire viewport, the menu switches to an arrowless overlay mode safely clamped inside the visible safe area.\n\n'
+    'Paragraph 4 — Scrolling the ListView while the selection remains active continuously updates the floating menu coordinates without leaking negative Y offsets.\n\n'
+    'Paragraph 5 — If the initial pointer activation coordinate scrolls outside the current visible band, the stale pointer Y coordinate is discarded so the menu stays anchored cleanly.\n\n'
+    'Paragraph 6 — Once you scroll completely past the end of this long message, the visible selection intersection becomes empty and the floating menu hides automatically.\n\n'
+    'Paragraph 7 — Scrolling back into view or tapping Select Long Bubble restores the floating menu cleanly with zero layout overflow.\n\n'
+    'Paragraph 8 — Desktop mouse drag selection, double-click word selection, triple-click paragraph selection, and Shift+Click range extension all remain active inside oversized blocks.\n\n'
+    'Paragraph 9 — Keyboard shortcuts Cmd/Ctrl+C, Cmd/Ctrl+A, and Escape continue to work seamlessly across macOS, Windows, Linux, and Web.\n\n'
+    'Paragraph 10 — Mobile touch drag handles stay synced with the live magnifier and auto-scroll smoothly when dragged toward the top or bottom viewport edge.\n\n'
+    'Paragraph 11 — Cascading submenus attached to selectable text also inherit the synchronized deepest-first reverse exit choreography on dismiss.\n\n'
+    'Paragraph 12 — End of oversized selectable document sample. Keep scrolling past this paragraph to observe offscreen auto-hide behavior.';

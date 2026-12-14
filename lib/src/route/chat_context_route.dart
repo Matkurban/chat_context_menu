@@ -1,31 +1,27 @@
-import 'package:chat_context_menu/src/enums/arrow_horizontal_direction.dart';
-import 'package:chat_context_menu/src/enums/arrow_vertical_direction.dart';
 import 'package:chat_context_menu/src/enums/chat_context_menu_animation_style.dart';
 import 'package:chat_context_menu/src/enums/chat_context_menu_panel_layout.dart';
 import 'package:chat_context_menu/src/enums/chat_context_menu_position_mode.dart';
 import 'package:chat_context_menu/src/enums/chat_context_menu_submenu_mode.dart';
-import 'package:chat_context_menu/src/layout/chat_context_menu_horizontal_layout.dart';
-import 'package:chat_context_menu/src/layout/chat_context_menu_vertical_layout.dart';
 import 'package:chat_context_menu/src/layout/hole_cutout_calculator.dart';
 import 'package:chat_context_menu/src/layout/menu_position_calculator.dart';
+import 'package:chat_context_menu/src/models/anchor_clip_result.dart';
 import 'package:chat_context_menu/src/models/chat_context_menu_action.dart';
 import 'package:chat_context_menu/src/models/chat_context_menu_animation_config.dart';
 import 'package:chat_context_menu/src/models/chat_context_menu_barrier_style.dart';
 import 'package:chat_context_menu/src/models/chat_context_menu_reaction.dart';
 import 'package:chat_context_menu/src/models/chat_context_menu_style.dart';
+import 'package:chat_context_menu/src/route/chat_context_route_content.dart';
 import 'package:chat_context_menu/src/route/hole_modal_barrier.dart';
-import 'package:chat_context_menu/src/route/hole_modal_dismiss_scrim.dart';
-import 'package:chat_context_menu/src/theme/chat_context_menu_shell_theme_data.dart';
 import 'package:chat_context_menu/src/theme/chat_context_menu_theme.dart';
 import 'package:chat_context_menu/src/theme/chat_context_menu_theme_data.dart';
-import 'package:chat_context_menu/src/widgets/chat_context_menu_composite_sheet.dart';
+import 'package:chat_context_menu/src/typedefs/chat_context_menu_typedefs.dart';
 import 'package:flutter/widgets.dart';
 
-/// 承载浮动上下文菜单的透明模态路由，支持分离双层悬浮回应栏、近边钉固双向角标定位、单源同步锚点缩放镂空、宿主主题链继承与主题化过渡动画。
+/// 承载浮动上下文菜单的透明模态路由，支持分离双层悬浮回应栏、近边钉固双向角标定位、超长自适应与限高预览、单源同步锚点缩放镂空、宿主主题链继承与主题化过渡动画。
 ///
 /// Transparent modal [PopupRoute] hosting the floating context menu with split floating reaction
-/// bar, near-edge-pinned directional arrow placement, single-source synchronized anchor scaling
-/// & cutouts, inherited theme capture, and theme-driven transitions.
+/// bar, near-edge-pinned directional arrow placement, oversized adaptive/preview modes,
+/// single-source synchronized anchor scaling & cutouts, inherited theme capture, and transitions.
 class ChatContextRoute<T> extends PopupRoute<T> {
   /// 创建一个上下文菜单路由。
   ///
@@ -36,7 +32,8 @@ class ChatContextRoute<T> extends PopupRoute<T> {
   /// - [requestFocus]: 是否在推入时请求焦点 / Whether to request focus when pushed.
   /// - [traversalEdgeBehavior]: 焦点遍历边界行为 / Focus traversal edge behavior.
   /// - [directionalTraversalEdgeBehavior]: 方向键焦点遍历边界行为 / Directional focus traversal edge behavior.
-  /// - [widgetRect]: 锚点在目标 Navigator Overlay 坐标系中的矩形 / Anchor rect in the target navigator's overlay coordinate space.
+  /// - [widgetRect]: 锚点在目标 Navigator Overlay 坐标系中的可见矩形 / Visible anchor rect in overlay coordinate space.
+  /// - [anchorClipResult]: 可选锚点视口裁剪完整结果 / Optional full viewport clipping result for the anchor.
   /// - [themeData]: 解析后的菜单主题数据 / Resolved menu theme data.
   /// - [capturedThemes]: 从宿主锚点捕获的 [InheritedTheme] 主题链 / Captured host [InheritedTheme] chain.
   /// - [actions]: 可选的结构化预设操作项列表 / Optional structured action items.
@@ -46,6 +43,7 @@ class ChatContextRoute<T> extends PopupRoute<T> {
   /// - [submenuMode]: 可选二级子菜单呈现模式 / Optional submenu presentation mode.
   /// - [onMoreReactionsTap]: 可选的回应栏 `+` 更多回调 / Optional `+` callback on the reaction bar.
   /// - [customContent]: 可选的自定义菜单主体组件 / Optional custom menu body widget.
+  /// - [previewBuilder]: 可选超长限高滚动预览卡片构建器 / Optional oversized scrollable preview builder.
   /// - [onDismiss]: 关闭菜单回调 / Callback invoked to dismiss the menu.
   /// - [style]: 菜单外观与定位配置 / Menu visual and layout style configuration.
   /// - [barrierStyle]: 遮罩层样式、模糊与锚点镂空配置 / Barrier color, blur, and anchor cutout configuration.
@@ -61,6 +59,7 @@ class ChatContextRoute<T> extends PopupRoute<T> {
     super.traversalEdgeBehavior,
     super.directionalTraversalEdgeBehavior,
     required this.widgetRect,
+    AnchorClipResult? anchorClipResult,
     required this.themeData,
     required this.capturedThemes,
     this.actions,
@@ -70,6 +69,7 @@ class ChatContextRoute<T> extends PopupRoute<T> {
     this.submenuMode,
     this.onMoreReactionsTap,
     this.customContent,
+    this.previewBuilder,
     this.onDismiss,
     required this.style,
     required this.barrierStyle,
@@ -79,10 +79,24 @@ class ChatContextRoute<T> extends PopupRoute<T> {
     required this.resolvedShadows,
     required this.resolvedBarrierColor,
     this.pointerRect,
-  });
+  }) : anchorClipResult =
+           anchorClipResult ??
+           AnchorClipResult(
+             rawRect: widgetRect,
+             visibleRect: widgetRect,
+             viewportBounds: widgetRect,
+           ) {
+    final bool initialPreview =
+        previewBuilder != null && this.anchorClipResult.isOversizedVertically;
+    _suppressHoleCutout = ValueNotifier<bool>(initialPreview);
+    _dismissOnHoleTap = ValueNotifier<bool>(initialPreview);
+  }
 
-  /// 锚点在目标 Navigator Overlay 坐标系中的原始未缩放矩形 / Unscaled anchor rectangle in overlay coordinates.
+  /// 锚点在目标 Navigator Overlay 坐标系中的可见矩形 / Visible anchor rectangle in overlay coordinates.
   final Rect widgetRect;
+
+  /// 锚点视口裁剪完整结果 / Full anchor viewport clipping result.
+  final AnchorClipResult anchorClipResult;
 
   /// 解析后的菜单主题数据 / Resolved menu theme data.
   final ChatContextMenuThemeData themeData;
@@ -110,6 +124,9 @@ class ChatContextRoute<T> extends PopupRoute<T> {
 
   /// 可选的自定义菜单主体组件 / Optional custom menu body widget.
   final Widget? customContent;
+
+  /// 可选超长限高滚动预览卡片构建器 / Optional scrollable preview card builder for oversized anchors.
+  final ContextMenuPreviewBuilder? previewBuilder;
 
   /// 关闭菜单回调 / Callback to dismiss the menu.
   final VoidCallback? onDismiss;
@@ -147,12 +164,31 @@ class ChatContextRoute<T> extends PopupRoute<T> {
   /// 供主菜单外壳与回应栏共享背景采样的稳定 [BackdropKey] / Stable [BackdropKey] for shell and reaction bar.
   final BackdropKey _menuBackdropKey = BackdropKey();
 
-  /// 获取单源锚点缩放动画；当 `activeAnchorScale == 1.0` 或路由尚未安装动画时返回 `null`。
+  /// 动态抑制背景镂空洞的监听源（预览模式激活时置 `true` 切为全屏遮罩） / Notifier dynamically suppressing the barrier hole in preview mode.
+  late final ValueNotifier<bool> _suppressHoleCutout;
+
+  /// 动态允许点击镂空洞内直接关闭的监听源（超长原地/预览模式置 `true` 防死锁） / Notifier dynamically enabling hole-tap dismissal to prevent deadlocks.
+  late final ValueNotifier<bool> _dismissOnHoleTap;
+
+  /// 经裁边圆角归零处理后的镂空圆角 / Cutout border radius with clipped edges zeroed.
+  BorderRadius? get _resolvedCutoutBorderRadius => HoleCutoutCalculator.resolveClippedBorderRadius(
+    borderRadius: barrierStyle.barrierAnchorBorderRadius,
+    clippedTop: anchorClipResult.clippedTop,
+    clippedBottom: anchorClipResult.clippedBottom,
+    clippedLeft: anchorClipResult.clippedLeft,
+    clippedRight: anchorClipResult.clippedRight,
+  );
+
+  /// 获取单源锚点缩放动画；当 `activeAnchorScale == 1.0`、锚点发生视口裁剪、处于预览模式或动画尚未安装时返回 `null`。
   ///
-  /// Returns the single-source anchor scale animation, or `null` when `activeAnchorScale == 1.0`
-  /// or the route animation is not yet installed.
+  /// Returns the single-source anchor scale animation, or `null` when scaling is disabled,
+  /// the anchor is viewport-clipped, preview mode is active, or route animation is unavailable.
   Animation<double>? get anchorScaleAnimation {
-    if (barrierStyle.activeAnchorScale == 1.0) return null;
+    if (barrierStyle.activeAnchorScale == 1.0 ||
+        anchorClipResult.isClipped ||
+        _suppressHoleCutout.value) {
+      return null;
+    }
     final Animation<double>? routeAnim = animation;
     if (routeAnim == null) return null;
     if (_anchorScaleAnimation != null) return _anchorScaleAnimation;
@@ -226,6 +262,13 @@ class ChatContextRoute<T> extends PopupRoute<T> {
       animationConfig.resolveReverseDurationWithTheme(themeData.motionTheme);
 
   @override
+  void dispose() {
+    _suppressHoleCutout.dispose();
+    _dismissOnHoleTap.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget buildModalBarrier() {
     if (offstage) {
       return const SizedBox.shrink();
@@ -239,8 +282,9 @@ class ChatContextRoute<T> extends PopupRoute<T> {
       blurSigma: barrierStyle.barrierBlurSigma,
       baseAnchorRectLogical: _useHoleBarrier ? widgetRect : Rect.zero,
       barrierAnchorPadding: _useHoleBarrier ? barrierStyle.barrierAnchorPadding : EdgeInsets.zero,
-      anchorBorderRadius: _useHoleBarrier ? barrierStyle.barrierAnchorBorderRadius : null,
+      anchorBorderRadius: _useHoleBarrier ? _resolvedCutoutBorderRadius : null,
       anchorScaleAnimation: _useHoleBarrier ? anchorScaleAnimation : null,
+      suppressHoleListenable: _useHoleBarrier ? _suppressHoleCutout : null,
     );
   }
 
@@ -250,142 +294,42 @@ class ChatContextRoute<T> extends PopupRoute<T> {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
   ) {
-    final bool applyCupertinoSheet = animationConfig.usesCupertinoSheet;
-    final ChatContextMenuShellThemeData shell = themeData.shellTheme;
-    final EdgeInsets effectivePadding = style.padding ?? shell.padding;
-    final double effectiveArrowWidth = style.arrowWidth ?? shell.arrowWidth;
-    final double effectiveArrowHeight = _hasBody ? (style.arrowHeight ?? shell.arrowHeight) : 0.0;
-    final double effectiveSpacing = style.spacing ?? shell.spacing;
-    final double effectiveHorizontalMargin = style.horizontalMargin ?? shell.horizontalMargin;
-    final double effectiveTopPadding = style.topPadding ?? shell.topPadding;
-    final BoxConstraints? effectiveLayoutConstraints =
-        style.layoutConstraints ?? shell.layoutConstraints;
-    final Rect scaledAnchorRect = HoleCutoutCalculator.scaleRectFromCenter(
-      rect: widgetRect,
-      scale: barrierStyle.activeAnchorScale,
-    );
-
-    final Widget menuLayer = style.axis == Axis.horizontal
-        ? ChatContextMenuHorizontalLayout(
-            widgetRect: scaledAnchorRect,
-            pointerRect: pointerRect,
-            positionMode: style.positionMode,
-            padding: effectivePadding,
-            arrowHeight: effectiveArrowHeight,
-            spacing: effectiveSpacing,
-            arrowWidth: effectiveArrowWidth,
-            borderRadius: resolvedBorderRadius,
-            horizontalMargin: effectiveHorizontalMargin,
-            topPadding: effectiveTopPadding,
-            animation: animation,
-            applyCupertinoSheetTransition: applyCupertinoSheet,
-            childBuilder:
-                (
-                  BuildContext layoutContext,
-                  double? arrowOffset,
-                  ArrowHorizontalDirection arrowDirection,
-                  bool arrowFromEnd,
-                  Alignment sizeAlignment,
-                  bool isMeasuring,
-                ) {
-                  return ChatContextMenuCompositeSheet(
-                    actions: actions,
-                    reactions: reactions,
-                    panelLayout: panelLayout,
-                    gridCrossAxisCount: gridCrossAxisCount,
-                    submenuMode: submenuMode,
-                    onMoreReactionsTap: onMoreReactionsTap,
-                    customContent: customContent,
-                    onDismiss: onDismiss,
-                    style: style,
-                    resolvedBackgroundColor: resolvedBackgroundColor,
-                    resolvedBorderRadius: resolvedBorderRadius,
-                    resolvedShadows: resolvedShadows,
-                    arrowOffset: arrowOffset,
-                    horizontalArrowDirection: arrowDirection,
-                    arrowFromEnd: arrowFromEnd,
-                    panelSizeAlignment: sizeAlignment,
-                    submenuTransitionBuilder: animationConfig.submenuTransitionBuilder,
-                    enableBackdropBlur: !isMeasuring,
-                    backdropKey: _menuBackdropKey,
-                  );
-                },
-          )
-        : ChatContextMenuVerticalLayout(
-            widgetRect: scaledAnchorRect,
-            pointerRect: pointerRect,
-            positionMode: style.positionMode,
-            padding: effectivePadding,
-            arrowHeight: effectiveArrowHeight,
-            spacing: effectiveSpacing,
-            arrowWidth: effectiveArrowWidth,
-            borderRadius: resolvedBorderRadius,
-            horizontalMargin: effectiveHorizontalMargin,
-            layoutConstraints: effectiveLayoutConstraints,
-            topPadding: effectiveTopPadding,
-            animation: animation,
-            applyCupertinoSheetTransition: applyCupertinoSheet,
-            childBuilder:
-                (
-                  BuildContext layoutContext,
-                  double? arrowOffset,
-                  ArrowVerticalDirection arrowDirection,
-                  bool arrowFromEnd,
-                  Alignment sizeAlignment,
-                  bool isMeasuring,
-                ) {
-                  return ChatContextMenuCompositeSheet(
-                    actions: actions,
-                    reactions: reactions,
-                    panelLayout: panelLayout,
-                    gridCrossAxisCount: gridCrossAxisCount,
-                    submenuMode: submenuMode,
-                    onMoreReactionsTap: onMoreReactionsTap,
-                    customContent: customContent,
-                    onDismiss: onDismiss,
-                    style: style,
-                    resolvedBackgroundColor: resolvedBackgroundColor,
-                    resolvedBorderRadius: resolvedBorderRadius,
-                    resolvedShadows: resolvedShadows,
-                    arrowOffset: arrowOffset,
-                    verticalArrowDirection: arrowDirection,
-                    arrowFromEnd: arrowFromEnd,
-                    panelSizeAlignment: sizeAlignment,
-                    submenuTransitionBuilder: animationConfig.submenuTransitionBuilder,
-                    enableBackdropBlur: !isMeasuring,
-                    backdropKey: _menuBackdropKey,
-                  );
-                },
-          );
-
-    final Widget content;
-    if (!_useHoleBarrier && !_useCustomBlurredFullBarrier) {
-      content = menuLayer;
-    } else {
-      content = Stack(
-        fit: StackFit.expand,
-        clipBehavior: Clip.none,
-        children: <Widget>[
-          Positioned.fill(
-            child: HoleModalDismissScrim(
-              baseAnchorRectLocal: _useHoleBarrier ? widgetRect : Rect.zero,
-              barrierAnchorPadding: _useHoleBarrier
-                  ? barrierStyle.barrierAnchorPadding
-                  : EdgeInsets.zero,
-              anchorBorderRadius: _useHoleBarrier ? barrierStyle.barrierAnchorBorderRadius : null,
-              anchorScaleAnimation: _useHoleBarrier ? anchorScaleAnimation : null,
-              dismissible: barrierDismissible,
-            ),
-          ),
-          menuLayer,
-        ],
-      );
-    }
-
     return capturedThemes.wrap(
       ChatContextMenuTheme(
         data: themeData,
-        child: DefaultTextStyle.merge(style: themeData.resolvedDefaultTextStyle, child: content),
+        child: DefaultTextStyle.merge(
+          style: themeData.resolvedDefaultTextStyle,
+          child: ChatContextRouteContent(
+            widgetRect: widgetRect,
+            anchorClipResult: anchorClipResult,
+            pointerRect: pointerRect,
+            animation: animation,
+            themeData: themeData,
+            actions: actions,
+            reactions: reactions,
+            panelLayout: panelLayout,
+            gridCrossAxisCount: gridCrossAxisCount,
+            submenuMode: submenuMode,
+            onMoreReactionsTap: onMoreReactionsTap,
+            customContent: customContent,
+            previewBuilder: previewBuilder,
+            onDismiss: onDismiss,
+            style: style,
+            barrierStyle: barrierStyle,
+            animationConfig: animationConfig,
+            resolvedBackgroundColor: resolvedBackgroundColor,
+            resolvedBorderRadius: resolvedBorderRadius,
+            resolvedShadows: resolvedShadows,
+            resolvedCutoutBorderRadius: _resolvedCutoutBorderRadius,
+            useHoleBarrier: _useHoleBarrier,
+            useCustomBlurredFullBarrier: _useCustomBlurredFullBarrier,
+            hasBody: _hasBody,
+            backdropKey: _menuBackdropKey,
+            anchorScaleAnimation: anchorScaleAnimation,
+            suppressHoleCutout: _suppressHoleCutout,
+            dismissOnHoleTap: _dismissOnHoleTap,
+          ),
+        ),
       ),
     );
   }

@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:chat_context_menu/src/layout/hole_cutout_calculator.dart';
 import 'package:flutter/animation.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 
 /// 仅负责绘制遮罩颜色、可选恒定半径背景毛玻璃与缩放同步锚点镂空洞的底层渲染对象（不参与命中测试）。
@@ -21,6 +22,7 @@ class RenderHoleBarrierPainter extends RenderBox {
   /// - [barrierAnchorPadding]: 镂空洞相对缩放后锚点的四边外扩留白 / Outward padding around the scaled anchor rect.
   /// - [anchorBorderRadius]: 可选锚点镂空圆角 / Optional corner radii for the anchor cutout.
   /// - [anchorScaleAnimation]: 可选锚点缩放同步动画 / Optional synchronized anchor scale animation.
+  /// - [suppressHoleListenable]: 可选动态抑制镂空洞的监听源 / Optional listenable suppressing the cutout hole.
   /// - [textDirection]: 文本方向，用于解析圆角 / Text direction used to resolve border radii.
   RenderHoleBarrierPainter({
     required this._colorAnimation,
@@ -30,6 +32,7 @@ class RenderHoleBarrierPainter extends RenderBox {
     this._barrierAnchorPadding = EdgeInsets.zero,
     this._anchorBorderRadius,
     this._anchorScaleAnimation,
+    this._suppressHoleListenable,
     this._textDirection = TextDirection.ltr,
   });
 
@@ -53,6 +56,9 @@ class RenderHoleBarrierPainter extends RenderBox {
 
   /// 锚点缩放动画备份字段 / Backing field for [anchorScaleAnimation].
   Animation<double>? _anchorScaleAnimation;
+
+  /// 动态抑制镂空洞监听源备份字段 / Backing field for [suppressHoleListenable].
+  ValueListenable<bool>? _suppressHoleListenable;
 
   /// 文本方向备份字段 / Backing field for [textDirection].
   TextDirection _textDirection;
@@ -157,6 +163,18 @@ class RenderHoleBarrierPainter extends RenderBox {
     markNeedsPaint();
   }
 
+  /// 可选动态抑制镂空洞的监听源 / Optional listenable suppressing the cutout hole.
+  ValueListenable<bool>? get suppressHoleListenable => _suppressHoleListenable;
+
+  /// 更新镂空抑制监听源并在附加态同步监听 / Updates [suppressHoleListenable] and syncs listeners.
+  set suppressHoleListenable(ValueListenable<bool>? value) {
+    if (identical(value, _suppressHoleListenable)) return;
+    if (attached) _suppressHoleListenable?.removeListener(_handleAnimationTick);
+    _suppressHoleListenable = value;
+    if (attached) _suppressHoleListenable?.addListener(_handleAnimationTick);
+    markNeedsPaint();
+  }
+
   /// 文本方向 / Text direction used to resolve border radii.
   TextDirection get textDirection => _textDirection;
 
@@ -167,14 +185,14 @@ class RenderHoleBarrierPainter extends RenderBox {
     markNeedsPaint();
   }
 
-  /// 响应颜色或缩放动画帧更新，仅触发重绘不触发布局 / Repaints on animation tick without relayout.
+  /// 响应颜色、进度或缩放动画帧更新，仅触发重绘不触发布局 / Repaints on animation tick without relayout.
   void _handleAnimationTick() {
     markNeedsPaint();
   }
 
-  /// 计算当前帧的锚点镂空圆角矩形；无镂空洞时返回 [RRect.zero]。
+  /// 计算当前帧的锚点镂空圆角矩形；无镂空洞或动态抑制时返回 [RRect.zero]。
   ///
-  /// Computes the active cutout [RRect] for [background], returning [RRect.zero] when disabled.
+  /// Computes the active cutout [RRect] for [background], returning [RRect.zero] when disabled or suppressed.
   ///
   /// **参数 / Parameters:**
   /// - [background]: 当前渲染区域矩形 / Local bounds rectangle (`Offset.zero & size`).
@@ -182,7 +200,9 @@ class RenderHoleBarrierPainter extends RenderBox {
   /// **返回值 / Returns:**
   /// - 当前帧的镂空形状 / Active cutout [RRect].
   RRect _resolveHoleShape(Rect background) {
-    if (_baseAnchorRectLogical == Rect.zero) return RRect.zero;
+    if (_baseAnchorRectLogical == Rect.zero || (_suppressHoleListenable?.value ?? false)) {
+      return RRect.zero;
+    }
     final double scale = _anchorScaleAnimation?.value ?? 1.0;
     final Rect scaledBase = HoleCutoutCalculator.scaleRectFromCenter(
       rect: _baseAnchorRectLogical,
@@ -238,6 +258,7 @@ class RenderHoleBarrierPainter extends RenderBox {
     _colorAnimation.addListener(_handleAnimationTick);
     _progressAnimation?.addListener(_handleAnimationTick);
     _anchorScaleAnimation?.addListener(_handleAnimationTick);
+    _suppressHoleListenable?.addListener(_handleAnimationTick);
   }
 
   @override
@@ -245,6 +266,7 @@ class RenderHoleBarrierPainter extends RenderBox {
     _colorAnimation.removeListener(_handleAnimationTick);
     _progressAnimation?.removeListener(_handleAnimationTick);
     _anchorScaleAnimation?.removeListener(_handleAnimationTick);
+    _suppressHoleListenable?.removeListener(_handleAnimationTick);
     super.detach();
   }
 

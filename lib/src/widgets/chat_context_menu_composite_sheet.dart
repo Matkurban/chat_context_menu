@@ -46,6 +46,8 @@ class ChatContextMenuCompositeSheet extends StatelessWidget {
   /// - [submenuTransitionBuilder]: 可选二级子菜单切换过渡构建器 / Optional custom submenu transition builder.
   /// - [enableBackdropBlur]: 是否启用毛玻璃模糊（离屏首帧测量时传 `false`） / Whether backdrop blur is active (`false` on offscreen measurement frames).
   /// - [backdropKey]: 外部提供的稳定 [BackdropKey]，用于 [BackdropGroup] 合并外壳与回应栏背景采样 / Externally owned stable [BackdropKey] for [BackdropGroup].
+  /// - [parentAnimation]: 可选父级菜单进退场动画，透传给 [ChatContextMenuPanel] 以联动级联子面板退场 / Optional parent menu animation forwarded to [ChatContextMenuPanel].
+  /// - [parentReverseDuration]: 可选父级菜单退场总时长，透传给 [ChatContextMenuPanel] 以钳制级联子面板退场时长 / Optional parent menu reverse duration forwarded to [ChatContextMenuPanel].
   const ChatContextMenuCompositeSheet({
     super.key,
     this.actions,
@@ -69,6 +71,8 @@ class ChatContextMenuCompositeSheet extends StatelessWidget {
     this.submenuTransitionBuilder,
     this.enableBackdropBlur = true,
     this.backdropKey,
+    this.parentAnimation,
+    this.parentReverseDuration,
   });
 
   /// 结构化操作项列表 / Structured action items.
@@ -134,6 +138,12 @@ class ChatContextMenuCompositeSheet extends StatelessWidget {
   /// 外部提供的稳定共享背景采样键 / Externally owned stable [BackdropKey] for [BackdropGroup].
   final BackdropKey? backdropKey;
 
+  /// 可选父级菜单进退场动画 / Optional parent menu transition animation.
+  final Animation<double>? parentAnimation;
+
+  /// 可选父级菜单退场总时长 / Optional parent menu reverse duration.
+  final Duration? parentReverseDuration;
+
   @override
   Widget build(BuildContext context) {
     final ChatContextMenuThemeData theme = ChatContextMenuTheme.resolve(context);
@@ -170,6 +180,8 @@ class ChatContextMenuCompositeSheet extends StatelessWidget {
                 submenuShellStyle: submenuShellStyle,
                 sizeAlignment: panelSizeAlignment,
                 submenuTransitionBuilder: submenuTransitionBuilder,
+                parentAnimation: parentAnimation,
+                parentReverseDuration: parentReverseDuration,
                 onDismiss: onDismiss,
               )
             : null);

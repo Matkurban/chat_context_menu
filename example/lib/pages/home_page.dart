@@ -15,11 +15,7 @@ class HomePage extends StatefulWidget {
   /// - [key]: 可选组件键 / Optional widget key.
   /// - [themeMode]: 当前应用主题模式 / Current application [ThemeMode].
   /// - [onToggleTheme]: 切换亮暗主题的回调 / Callback to cycle light/dark/system theme modes.
-  const HomePage({
-    super.key,
-    required this.themeMode,
-    required this.onToggleTheme,
-  });
+  const HomePage({super.key, required this.themeMode, required this.onToggleTheme});
 
   /// 当前主题模式。
   ///
@@ -56,24 +52,14 @@ class _HomePageState extends State<HomePage> {
       body: IndexedStack(
         index: _selectedIndex,
         children: <Widget>[
-          EnterpriseChatPage(
-            themeIcon: themeIcon,
-            onToggleTheme: widget.onToggleTheme,
-          ),
-          SelectableRichTextPage(
-            themeIcon: themeIcon,
-            onToggleTheme: widget.onToggleTheme,
-          ),
-          LayoutAndNestedNavPage(
-            themeIcon: themeIcon,
-            onToggleTheme: widget.onToggleTheme,
-          ),
+          EnterpriseChatPage(themeIcon: themeIcon, onToggleTheme: widget.onToggleTheme),
+          SelectableRichTextPage(themeIcon: themeIcon, onToggleTheme: widget.onToggleTheme),
+          LayoutAndNestedNavPage(themeIcon: themeIcon, onToggleTheme: widget.onToggleTheme),
         ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
-        onDestinationSelected: (int index) =>
-            setState(() => _selectedIndex = index),
+        onDestinationSelected: (int index) => setState(() => _selectedIndex = index),
         destinations: const <NavigationDestination>[
           NavigationDestination(
             icon: Icon(Icons.forum_outlined),

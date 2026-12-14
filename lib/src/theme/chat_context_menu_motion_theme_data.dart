@@ -22,6 +22,9 @@ class ChatContextMenuMotionThemeData {
   /// - [cascadingSubmenuDuration]: 独立级联子面板淡入轻滑时长 / Entrance transition duration for cascading submenu overlays.
   /// - [cascadingSubmenuCurve]: 独立级联子面板过渡曲线 / Entrance transition curve for cascading submenu overlays.
   /// - [cascadingSubmenuSlideOffset]: 独立级联子面板轻滑淡入偏移比例 / Fractional horizontal slide offset for cascading submenu overlays.
+  /// - [cascadingSubmenuExitDuration]: 独立级联子面板反向淡出轻滑退场时长 / Reverse exit transition duration for cascading submenu overlays.
+  /// - [cascadingSubmenuExitCurve]: 独立级联子面板退场动画曲线 / Reverse exit animation curve for cascading submenu overlays.
+  /// - [cascadingSubmenuExitStagger]: 多级级联同时退场时由最深层向浅层的微交错延迟 / Micro-stagger delay from deepest to shallowest level during cascading exit.
   /// - [anchorScaleDuration]: 锚点激活按压缩放时长 / Duration of anchor press-scale animation.
   /// - [anchorScaleCurve]: 锚点按压缩放曲线 / Curve of anchor press-scale animation.
   /// - [scaleFadeDuration]: `scaleFade` 内置风格默认时长 / Default duration for `scaleFade` transition style.
@@ -44,6 +47,9 @@ class ChatContextMenuMotionThemeData {
     this.cascadingSubmenuDuration = const Duration(milliseconds: 180),
     this.cascadingSubmenuCurve = Curves.easeOutCubic,
     this.cascadingSubmenuSlideOffset = 0.06,
+    this.cascadingSubmenuExitDuration = const Duration(milliseconds: 100),
+    this.cascadingSubmenuExitCurve = Curves.easeInCubic,
+    this.cascadingSubmenuExitStagger = const Duration(milliseconds: 22),
     this.anchorScaleDuration = const Duration(milliseconds: 140),
     this.anchorScaleCurve = Curves.easeOutCubic,
     this.scaleFadeDuration = const Duration(milliseconds: 150),
@@ -91,6 +97,15 @@ class ChatContextMenuMotionThemeData {
   /// 独立级联子面板轻滑淡入偏移比例 / Fractional slide offset for cascading submenu overlays.
   final double cascadingSubmenuSlideOffset;
 
+  /// 独立级联子面板反向淡出轻滑退场时长 / Reverse exit transition duration for cascading submenu overlays.
+  final Duration cascadingSubmenuExitDuration;
+
+  /// 独立级联子面板退场动画曲线 / Reverse exit animation curve for cascading submenu overlays.
+  final Curve cascadingSubmenuExitCurve;
+
+  /// 多级级联同时退场时由最深层向浅层的微交错延迟 / Micro-stagger delay from deepest to shallowest level during cascading exit.
+  final Duration cascadingSubmenuExitStagger;
+
   /// 锚点激活按压缩放时长 / Duration of anchor press-scale animation.
   final Duration anchorScaleDuration;
 
@@ -124,7 +139,7 @@ class ChatContextMenuMotionThemeData {
   ///
   /// **参数 / Parameters:**
   /// - [submenuTransitionDuration], [submenuReverseTransitionDuration], [submenuSizeDuration], [submenuSizeCurve], [submenuInCurve], [submenuOutCurve], [submenuSlideOffset], [submenuTransitionBuilder]: 内嵌二级菜单动效覆盖 / Inline submenu motion overrides.
-  /// - [cascadingSubmenuHoverDelay], [cascadingSubmenuDuration], [cascadingSubmenuCurve], [cascadingSubmenuSlideOffset]: 独立级联子面板动效覆盖 / Cascading submenu motion overrides.
+  /// - [cascadingSubmenuHoverDelay], [cascadingSubmenuDuration], [cascadingSubmenuCurve], [cascadingSubmenuSlideOffset], [cascadingSubmenuExitDuration], [cascadingSubmenuExitCurve], [cascadingSubmenuExitStagger]: 独立级联子面板动效覆盖 / Cascading submenu motion overrides.
   /// - [anchorScaleDuration], [anchorScaleCurve]: 锚点缩放动效覆盖 / Anchor scale motion overrides.
   /// - [scaleFadeDuration], [scaleFadeCurve], [cupertinoSheetDuration], [cupertinoSheetScaleCurve], [cupertinoSheetReverseScaleCurve], [cupertinoSheetOpacityCurve], [cupertinoSheetReverseOpacityCurve]: 路由过渡动效覆盖 / Route transition motion overrides.
   ///
@@ -143,6 +158,9 @@ class ChatContextMenuMotionThemeData {
     Duration? cascadingSubmenuDuration,
     Curve? cascadingSubmenuCurve,
     double? cascadingSubmenuSlideOffset,
+    Duration? cascadingSubmenuExitDuration,
+    Curve? cascadingSubmenuExitCurve,
+    Duration? cascadingSubmenuExitStagger,
     Duration? anchorScaleDuration,
     Curve? anchorScaleCurve,
     Duration? scaleFadeDuration,
@@ -167,6 +185,10 @@ class ChatContextMenuMotionThemeData {
       cascadingSubmenuDuration: cascadingSubmenuDuration ?? this.cascadingSubmenuDuration,
       cascadingSubmenuCurve: cascadingSubmenuCurve ?? this.cascadingSubmenuCurve,
       cascadingSubmenuSlideOffset: cascadingSubmenuSlideOffset ?? this.cascadingSubmenuSlideOffset,
+      cascadingSubmenuExitDuration:
+          cascadingSubmenuExitDuration ?? this.cascadingSubmenuExitDuration,
+      cascadingSubmenuExitCurve: cascadingSubmenuExitCurve ?? this.cascadingSubmenuExitCurve,
+      cascadingSubmenuExitStagger: cascadingSubmenuExitStagger ?? this.cascadingSubmenuExitStagger,
       anchorScaleDuration: anchorScaleDuration ?? this.anchorScaleDuration,
       anchorScaleCurve: anchorScaleCurve ?? this.anchorScaleCurve,
       scaleFadeDuration: scaleFadeDuration ?? this.scaleFadeDuration,
@@ -197,6 +219,9 @@ class ChatContextMenuMotionThemeData {
         other.cascadingSubmenuDuration == cascadingSubmenuDuration &&
         other.cascadingSubmenuCurve == cascadingSubmenuCurve &&
         other.cascadingSubmenuSlideOffset == cascadingSubmenuSlideOffset &&
+        other.cascadingSubmenuExitDuration == cascadingSubmenuExitDuration &&
+        other.cascadingSubmenuExitCurve == cascadingSubmenuExitCurve &&
+        other.cascadingSubmenuExitStagger == cascadingSubmenuExitStagger &&
         other.anchorScaleDuration == anchorScaleDuration &&
         other.anchorScaleCurve == anchorScaleCurve &&
         other.scaleFadeDuration == scaleFadeDuration &&
@@ -222,6 +247,9 @@ class ChatContextMenuMotionThemeData {
     cascadingSubmenuDuration,
     cascadingSubmenuCurve,
     cascadingSubmenuSlideOffset,
+    cascadingSubmenuExitDuration,
+    cascadingSubmenuExitCurve,
+    cascadingSubmenuExitStagger,
     anchorScaleDuration,
     anchorScaleCurve,
     scaleFadeDuration,

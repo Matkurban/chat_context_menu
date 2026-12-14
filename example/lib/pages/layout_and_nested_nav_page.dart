@@ -14,11 +14,7 @@ class LayoutAndNestedNavPage extends StatefulWidget {
   /// - [key]: 可选组件键 / Optional widget key.
   /// - [themeIcon]: 主题切换按钮图标 / Theme mode icon.
   /// - [onToggleTheme]: 切换主题回调 / Callback to toggle theme mode.
-  const LayoutAndNestedNavPage({
-    super.key,
-    required this.themeIcon,
-    required this.onToggleTheme,
-  });
+  const LayoutAndNestedNavPage({super.key, required this.themeIcon, required this.onToggleTheme});
 
   /// 主题切换图标。
   ///
@@ -46,14 +42,12 @@ class _LayoutAndNestedNavPageState extends State<LayoutAndNestedNavPage> {
   /// 当前选择的菜单定位模式。
   ///
   /// Currently selected menu positioning mode.
-  ChatContextMenuPositionMode _positionMode =
-      ChatContextMenuPositionMode.outside;
+  ChatContextMenuPositionMode _positionMode = ChatContextMenuPositionMode.outside;
 
   /// 当前选择的菜单过渡动画风格。
   ///
   /// Currently selected menu transition animation style.
-  ChatContextMenuAnimationStyle _animationStyle =
-      ChatContextMenuAnimationStyle.cupertinoSheet;
+  ChatContextMenuAnimationStyle _animationStyle = ChatContextMenuAnimationStyle.cupertinoSheet;
 
   /// 是否将菜单路由推入根 `Navigator`。
   ///
@@ -92,35 +86,26 @@ class _LayoutAndNestedNavPageState extends State<LayoutAndNestedNavPage> {
               ChoiceChip(
                 label: const Text('Outside'),
                 selected: _positionMode == ChatContextMenuPositionMode.outside,
-                onSelected: (_) => setState(
-                  () => _positionMode = ChatContextMenuPositionMode.outside,
-                ),
+                onSelected: (_) =>
+                    setState(() => _positionMode = ChatContextMenuPositionMode.outside),
               ),
               ChoiceChip(
                 label: const Text('Pointer'),
                 selected: _positionMode == ChatContextMenuPositionMode.pointer,
-                onSelected: (_) => setState(
-                  () => _positionMode = ChatContextMenuPositionMode.pointer,
-                ),
+                onSelected: (_) =>
+                    setState(() => _positionMode = ChatContextMenuPositionMode.pointer),
               ),
               ChoiceChip(
                 label: const Text('CupertinoSheet'),
-                selected:
-                    _animationStyle ==
-                    ChatContextMenuAnimationStyle.cupertinoSheet,
-                onSelected: (_) => setState(
-                  () => _animationStyle =
-                      ChatContextMenuAnimationStyle.cupertinoSheet,
-                ),
+                selected: _animationStyle == ChatContextMenuAnimationStyle.cupertinoSheet,
+                onSelected: (_) =>
+                    setState(() => _animationStyle = ChatContextMenuAnimationStyle.cupertinoSheet),
               ),
               ChoiceChip(
                 label: const Text('ScaleFade'),
-                selected:
-                    _animationStyle == ChatContextMenuAnimationStyle.scaleFade,
-                onSelected: (_) => setState(
-                  () =>
-                      _animationStyle = ChatContextMenuAnimationStyle.scaleFade,
-                ),
+                selected: _animationStyle == ChatContextMenuAnimationStyle.scaleFade,
+                onSelected: (_) =>
+                    setState(() => _animationStyle = ChatContextMenuAnimationStyle.scaleFade),
               ),
               FilterChip(
                 label: const Text('useRootNavigator'),
@@ -139,10 +124,7 @@ class _LayoutAndNestedNavPageState extends State<LayoutAndNestedNavPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text(
-                        'Sidebar Pane',
-                        style: Theme.of(context).textTheme.titleSmall,
-                      ),
+                      Text('Sidebar Pane', style: Theme.of(context).textTheme.titleSmall),
                       const SizedBox(height: 8),
                       Text(
                         'Right pane hosts a clipped nested Navigator.',
@@ -159,21 +141,15 @@ class _LayoutAndNestedNavPageState extends State<LayoutAndNestedNavPage> {
                         return PageRouteBuilder<void>(
                           settings: settings,
                           pageBuilder:
-                              (
-                                BuildContext ctx,
-                                Animation<double> a,
-                                Animation<double> b,
-                              ) {
+                              (BuildContext ctx, Animation<double> a, Animation<double> b) {
                                 return Container(
                                   color: colors.surface,
                                   padding: const EdgeInsets.all(16),
                                   child: Column(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                     children: <Widget>[
                                       Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.spaceBetween,
+                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                         children: <Widget>[
                                           _AnchorCard(
                                             title: 'Top-Left',
@@ -199,8 +175,7 @@ class _LayoutAndNestedNavPageState extends State<LayoutAndNestedNavPage> {
                                         useRootNavigator: _useRootNavigator,
                                       ),
                                       Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.spaceBetween,
+                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                         children: <Widget>[
                                           _AnchorCard(
                                             title: 'Bottom-Left',
@@ -292,18 +267,12 @@ class _AnchorCard extends StatelessWidget {
         useRootNavigator: useRootNavigator,
       ),
       style: ChatContextMenuStyle(axis: axis, positionMode: positionMode),
-      animationConfig: ChatContextMenuAnimationConfig(
-        animationStyle: animationStyle,
-      ),
+      animationConfig: ChatContextMenuAnimationConfig(animationStyle: animationStyle),
       panelLayout: ChatContextMenuPanelLayout.verticalList,
       actions: const <ChatContextMenuAction>[
         ChatContextMenuAction(label: 'Inspect Bounds', icon: Icons.straighten),
         ChatContextMenuAction(label: 'Duplicate', icon: Icons.copy),
-        ChatContextMenuAction(
-          label: 'Remove',
-          icon: Icons.delete_outline,
-          isDestructive: true,
-        ),
+        ChatContextMenuAction(label: 'Remove', icon: Icons.delete_outline, isDestructive: true),
       ],
       child: DecoratedBox(
         decoration: BoxDecoration(

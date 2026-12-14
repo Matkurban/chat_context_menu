@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart';
 
-/// 菜单外壳默认几何、描边、毛玻璃模糊与视口布局留白子主题。
+/// 菜单外壳默认几何、描边、毛玻璃模糊、视口布局留白与超长预览卡片子主题。
 ///
-/// Sub-theme defining default shell geometry, outline border, backdrop blur, and viewport spacing tokens.
+/// Sub-theme defining default shell geometry, outline border, backdrop blur, viewport spacing, and oversized preview card tokens.
 class ChatContextMenuShellThemeData {
   /// 创建菜单外壳子主题数据。
   ///
@@ -19,6 +19,9 @@ class ChatContextMenuShellThemeData {
   /// - [topPadding]: 顶部安全区之外额外保留高度 / Default extra top clearance.
   /// - [menuConstraints]: 全局默认菜单容器约束 / Optional default constraints for the menu container.
   /// - [layoutConstraints]: 全局默认可用布局区域约束 / Optional default constraints for the available layout area.
+  /// - [previewMaxHeightFraction]: 超长预览卡片占可用视口高度的最大比例，默认 `0.48` / Maximum fraction of available viewport height occupied by the oversized preview card, defaults to `0.48`.
+  /// - [previewMenuGap]: 预览卡片与菜单主体之间的间距，默认 `10.0` / Vertical gap between the preview card and the menu body, defaults to `10.0`.
+  /// - [previewBorderRadius]: 预览卡片默认裁剪圆角，默认 `BorderRadius.all(Radius.circular(14))` / Default clip border radius for the oversized preview card.
   const ChatContextMenuShellThemeData({
     this.padding = const EdgeInsets.all(8),
     this.border,
@@ -30,6 +33,9 @@ class ChatContextMenuShellThemeData {
     this.topPadding = 48.0,
     this.menuConstraints,
     this.layoutConstraints,
+    this.previewMaxHeightFraction = 0.48,
+    this.previewMenuGap = 10.0,
+    this.previewBorderRadius = const BorderRadius.all(Radius.circular(14)),
   });
 
   /// 菜单内容默认内边距 / Default inner padding around menu content.
@@ -62,6 +68,15 @@ class ChatContextMenuShellThemeData {
   /// 全局默认可用布局区域约束 / Optional default available layout area constraints.
   final BoxConstraints? layoutConstraints;
 
+  /// 超长预览卡片占可用视口高度的最大比例 / Maximum viewport height fraction for the oversized preview card.
+  final double previewMaxHeightFraction;
+
+  /// 预览卡片与菜单主体之间的垂直间距 / Vertical gap between the preview card and the menu body.
+  final double previewMenuGap;
+
+  /// 预览卡片默认裁剪圆角 / Default clip border radius for the oversized preview card.
+  final BorderRadius previewBorderRadius;
+
   /// 复制并覆盖部分字段生成新的外壳子主题。
   ///
   /// Returns a copy of this shell theme with the specified fields replaced.
@@ -77,6 +92,9 @@ class ChatContextMenuShellThemeData {
   /// - [topPadding]: 覆盖额外顶部留白 / Overrides [topPadding].
   /// - [menuConstraints]: 覆盖菜单容器约束 / Overrides [menuConstraints].
   /// - [layoutConstraints]: 覆盖布局区域约束 / Overrides [layoutConstraints].
+  /// - [previewMaxHeightFraction]: 覆盖超长预览卡片最大高度占比 / Overrides [previewMaxHeightFraction].
+  /// - [previewMenuGap]: 覆盖预览卡片与菜单间距 / Overrides [previewMenuGap].
+  /// - [previewBorderRadius]: 覆盖预览卡片默认裁剪圆角 / Overrides [previewBorderRadius].
   ///
   /// **返回值 / Returns:**
   /// - 新的 [ChatContextMenuShellThemeData] 实例 / A new [ChatContextMenuShellThemeData] instance.
@@ -91,6 +109,9 @@ class ChatContextMenuShellThemeData {
     double? topPadding,
     BoxConstraints? menuConstraints,
     BoxConstraints? layoutConstraints,
+    double? previewMaxHeightFraction,
+    double? previewMenuGap,
+    BorderRadius? previewBorderRadius,
   }) {
     return ChatContextMenuShellThemeData(
       padding: padding ?? this.padding,
@@ -103,6 +124,9 @@ class ChatContextMenuShellThemeData {
       topPadding: topPadding ?? this.topPadding,
       menuConstraints: menuConstraints ?? this.menuConstraints,
       layoutConstraints: layoutConstraints ?? this.layoutConstraints,
+      previewMaxHeightFraction: previewMaxHeightFraction ?? this.previewMaxHeightFraction,
+      previewMenuGap: previewMenuGap ?? this.previewMenuGap,
+      previewBorderRadius: previewBorderRadius ?? this.previewBorderRadius,
     );
   }
 
@@ -119,7 +143,10 @@ class ChatContextMenuShellThemeData {
         other.horizontalMargin == horizontalMargin &&
         other.topPadding == topPadding &&
         other.menuConstraints == menuConstraints &&
-        other.layoutConstraints == layoutConstraints;
+        other.layoutConstraints == layoutConstraints &&
+        other.previewMaxHeightFraction == previewMaxHeightFraction &&
+        other.previewMenuGap == previewMenuGap &&
+        other.previewBorderRadius == previewBorderRadius;
   }
 
   @override
@@ -134,5 +161,8 @@ class ChatContextMenuShellThemeData {
     topPadding,
     menuConstraints,
     layoutConstraints,
+    previewMaxHeightFraction,
+    previewMenuGap,
+    previewBorderRadius,
   );
 }

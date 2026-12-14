@@ -20,6 +20,7 @@ class MenuLayoutGeometry {
   /// - [anchorCenter]: 最终选定锚点在所属 Overlay 坐标系中的中心点 / Center point of the resolved anchor in overlay coordinates.
   /// - [maxHeight]: 若菜单超出可用高度则提供最大高度限制，否则为 `null` / Optional maximum height cap when content exceeds viewport height.
   /// - [overlaySize]: 计算定位时所基于的目标 Overlay 尺寸 / Hosting overlay size used for edge-pinned positioning.
+  /// - [isOverlayingAnchor]: 锚点外部是否无足够空间导致菜单叠加悬浮在锚点可视区域内部 / Whether the menu overlays the anchor due to insufficient external viewport space.
   const MenuLayoutGeometry({
     required this.menuOffset,
     required this.constrainedSize,
@@ -30,6 +31,7 @@ class MenuLayoutGeometry {
     required this.anchorCenter,
     this.maxHeight,
     this.overlaySize = Size.zero,
+    this.isOverlayingAnchor = false,
   });
 
   /// 菜单左上角在 Overlay 坐标系中的位置 / Top-left position of the menu in overlay coordinates.
@@ -59,6 +61,9 @@ class MenuLayoutGeometry {
   /// 目标 Overlay 尺寸（用于锚点近边钉固换算） / Hosting overlay dimensions used for near-edge pinning.
   final Size overlaySize;
 
+  /// 锚点外部空间不足时菜单是否叠加悬浮于锚点内部 / Whether the menu overlays inside the anchor area.
+  final bool isOverlayingAnchor;
+
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
@@ -71,7 +76,8 @@ class MenuLayoutGeometry {
         other.scaleAlignment == scaleAlignment &&
         other.anchorCenter == anchorCenter &&
         other.maxHeight == maxHeight &&
-        other.overlaySize == overlaySize;
+        other.overlaySize == overlaySize &&
+        other.isOverlayingAnchor == isOverlayingAnchor;
   }
 
   @override
@@ -85,5 +91,6 @@ class MenuLayoutGeometry {
     anchorCenter,
     maxHeight,
     overlaySize,
+    isOverlayingAnchor,
   );
 }

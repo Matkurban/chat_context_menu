@@ -73,6 +73,7 @@ class SelectableOverlayCoordinator {
       getPointerOverlayPosition: () => getActivationGlobalPosition() != null
           ? _globalToOverlay(getActivationGlobalPosition()!)
           : null,
+      getViewportOverlayRect: _getViewportOverlayRect,
       getOverlaySize: () => _overlayRenderBox()?.size,
       maybeTargetOverlay: _maybeTargetOverlay,
       safeMarkNeedsBuild: _safeMarkNeedsBuild,
@@ -196,6 +197,22 @@ class SelectableOverlayCoordinator {
   /// **返回值 / Returns:**
   /// - Overlay 局部坐标 / Offset in overlay coordinates.
   Offset _globalToOverlay(Offset global) => _overlayRenderBox()?.globalToLocal(global) ?? global;
+
+  /// 将外层滚动视口全局矩形换算为目标 Overlay 局部坐标系矩形。
+  ///
+  /// Converts the enclosing scrollable viewport rect into the target overlay coordinate space.
+  ///
+  /// **返回值 / Returns:**
+  /// - 目标 Overlay 坐标系中的视口矩形，无滚动祖先时返回 `null` / Viewport rect in overlay coordinates, or `null`.
+  Rect? _getViewportOverlayRect() {
+    final Rect? globalViewport = getViewportRect();
+    if (globalViewport == null) return null;
+    final RenderBox? overlayBox = _overlayRenderBox();
+    if (overlayBox == null) return globalViewport;
+    final Offset topLeft = overlayBox.globalToLocal(globalViewport.topLeft);
+    final Offset bottomRight = overlayBox.globalToLocal(globalViewport.bottomRight);
+    return Rect.fromPoints(topLeft, bottomRight);
+  }
 
   /// 判断全局坐标 [globalPosition] 是否落在宿主可选择文本矩形范围内。
   ///

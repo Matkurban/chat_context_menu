@@ -24,11 +24,7 @@ class DemoModeToolbar extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: colors.surfaceContainerLow,
-        border: Border(
-          bottom: BorderSide(
-            color: colors.outlineVariant.withValues(alpha: 0.6),
-          ),
-        ),
+        border: Border(bottom: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.6))),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),

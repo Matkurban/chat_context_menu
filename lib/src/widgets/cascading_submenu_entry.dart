@@ -42,4 +42,15 @@ class CascadingSubmenuEntry {
 
   /// 绑定到该级子面板外壳的 [GlobalKey] / [GlobalKey] attached to this submenu level's shell.
   final GlobalKey shellKey;
+
+  /// 该级子面板是否已进入反向退场动画阶段 / Whether this submenu level is currently playing its exit animation.
+  bool isExiting = false;
+
+  /// 由子面板状态注册的反向退场触发回调（支持交错延迟与单级时长上限钳制） / Exit animation trigger registered by the overlay state, supporting stagger delay and max reverse duration clamping.
+  void Function({
+    required Duration delay,
+    Duration? maxReverseDuration,
+    required VoidCallback onFinished,
+  })?
+  startExit;
 }

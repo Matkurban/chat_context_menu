@@ -34,6 +34,8 @@ class ChatContextMenuPanel extends StatefulWidget {
   /// - [submenuShellStyle]: 透传给独立级联子面板的外壳视觉样式 / Shell visual tokens forwarded to cascading submenu overlays.
   /// - [sizeAlignment]: 容器形变与切换栈的锚点对齐基准，默认 [Alignment.topLeft] / Anchor alignment for container size morphing and switcher stacking.
   /// - [submenuTransitionBuilder]: 可选二级菜单切换自定义过渡构建器，优先于 `motionTheme.submenuTransitionBuilder` / Optional custom transition builder for submenu navigation.
+  /// - [parentAnimation]: 可选父级菜单进退场动画，用于在主面板退场第 0 帧同步触发级联子面板反向收起 / Optional parent menu transition animation synchronizing cascading submenu exit.
+  /// - [parentReverseDuration]: 可选父级菜单退场总时长，用于钳制级联子面板单级退场时长与交错延迟 / Optional parent menu reverse duration used to clamp cascading submenu exit timing.
   /// - [onDismiss]: 执行带 `autoDismiss: true` 的操作项或按 `Escape` 时调用的关闭回调 / Callback invoked to dismiss the menu on auto-dismiss actions or `Escape`.
   const ChatContextMenuPanel({
     super.key,
@@ -48,6 +50,8 @@ class ChatContextMenuPanel extends StatefulWidget {
     this.submenuShellStyle,
     this.sizeAlignment = Alignment.topLeft,
     this.submenuTransitionBuilder,
+    this.parentAnimation,
+    this.parentReverseDuration,
     this.onDismiss,
   });
 
@@ -84,6 +88,12 @@ class ChatContextMenuPanel extends StatefulWidget {
   /// 单点覆盖的二级子菜单切换过渡构建器 / Per-panel custom transition builder for submenu level switching.
   final ChatContextMenuSubmenuTransitionBuilder? submenuTransitionBuilder;
 
+  /// 可选父级菜单进退场动画 / Optional parent menu animation synchronizing cascading submenu exit.
+  final Animation<double>? parentAnimation;
+
+  /// 可选父级菜单退场总时长 / Optional parent menu reverse duration for clamping cascading submenu exit timing.
+  final Duration? parentReverseDuration;
+
   /// 关闭菜单回调 / Callback to dismiss the enclosing context menu.
   final VoidCallback? onDismiss;
 
@@ -107,6 +117,41 @@ class _ChatContextMenuPanelState extends State<ChatContextMenuPanel> {
   /// 上一次构建时解析出的级联模式开关，用于视口宽度动态切换时安全清理旧状态 / Last resolved cascading mode flag for dynamic viewport breakpoint transitions.
   bool _lastUseCascading = false;
 
+  @override
+  void initState() {
+    super.initState();
+    widget.parentAnimation?.addStatusListener(_handleParentAnimationStatus);
+  }
+
+  @override
+  void didUpdateWidget(covariant ChatContextMenuPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.parentAnimation != widget.parentAnimation) {
+      oldWidget.parentAnimation?.removeStatusListener(_handleParentAnimationStatus);
+      widget.parentAnimation?.addStatusListener(_handleParentAnimationStatus);
+    }
+  }
+
+  /// 监听主菜单进退场状态，在主面板退场第 0 帧同步触发级联子面板更快收起。
+  ///
+  /// Listens to parent menu animation status to trigger synchronized cascading submenu exit on frame 0 of reverse.
+  ///
+  /// **参数 / Parameters:**
+  /// - [status]: 父级菜单动画状态 / Current status of [widget.parentAnimation].
+  void _handleParentAnimationStatus(AnimationStatus status) {
+    if (status == AnimationStatus.reverse) {
+      final Duration? stagger = mounted
+          ? ChatContextMenuTheme.resolve(context).motionTheme.cascadingSubmenuExitStagger
+          : null;
+      _cascadingCoordinator?.dismissAllAnimated(
+        exitStagger: stagger,
+        parentReverseDuration: widget.parentReverseDuration,
+      );
+    } else if (status == AnimationStatus.dismissed) {
+      _cascadingCoordinator?.closeAll(immediate: true);
+    }
+  }
+
   /// 返回当前内嵌层级应展示的操作项列表 / Returns the action list for the currently visible level.
   List<ChatContextMenuAction> get _currentActions {
     if (_submenuStack.isEmpty) return widget.actions;
@@ -123,6 +168,7 @@ class _ChatContextMenuPanelState extends State<ChatContextMenuPanel> {
     if (_cascadingCoordinator != null) return _cascadingCoordinator!;
     final CascadingSubmenuCoordinator coordinator = CascadingSubmenuCoordinator(
       onDismissMenu: widget.onDismiss,
+      parentReverseDuration: widget.parentReverseDuration,
     );
     coordinator.activeActionIds.addListener(_handleCascadingStateChanged);
     _cascadingCoordinator = coordinator;
@@ -178,10 +224,19 @@ class _ChatContextMenuPanelState extends State<ChatContextMenuPanel> {
       });
       return;
     }
-    _cascadingCoordinator?.closeAll();
-    action.onPressed?.call();
     if (action.autoDismiss) {
+      final Duration stagger = ChatContextMenuTheme.resolve(context)
+          .motionTheme
+          .cascadingSubmenuExitStagger;
+      _cascadingCoordinator?.dismissAllAnimated(
+        exitStagger: stagger,
+        parentReverseDuration: widget.parentReverseDuration,
+      );
+      action.onPressed?.call();
       widget.onDismiss?.call();
+    } else {
+      _cascadingCoordinator?.closeAll();
+      action.onPressed?.call();
     }
   }
 
@@ -229,6 +284,7 @@ class _ChatContextMenuPanelState extends State<ChatContextMenuPanel> {
 
   @override
   void dispose() {
+    widget.parentAnimation?.removeStatusListener(_handleParentAnimationStatus);
     _cascadingCoordinator?.activeActionIds.removeListener(_handleCascadingStateChanged);
     _cascadingCoordinator?.dispose();
     _cascadingCoordinator = null;
@@ -251,7 +307,7 @@ class _ChatContextMenuPanelState extends State<ChatContextMenuPanel> {
     if (_lastUseCascading != useCascading) {
       _lastUseCascading = useCascading;
       if (!useCascading) {
-        _cascadingCoordinator?.closeAll(notify: false);
+        _cascadingCoordinator?.closeAll(notify: false, immediate: true);
       } else if (_submenuStack.isNotEmpty) {
         _submenuStack.clear();
       }

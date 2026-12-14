@@ -29,6 +29,7 @@ class ChatContextMenuHorizontalLayout extends StatefulWidget {
   /// - [topPadding]: 额外顶部保留间距 / Extra top clearance.
   /// - [animation]: 可选过渡动画 / Optional route animation.
   /// - [applyCupertinoSheetTransition]: 是否在定位后包裹 Cupertino 弹性菜单过渡 / Whether to wrap the positioned menu in [ChatContextMenuSheetTransition].
+  /// - [onOverlayingAnchorChanged]: 当锚点外部空间不足、菜单是否叠加于锚点内部状态变化时的通知回调 / Optional callback invoked when `isOverlayingAnchor` status updates.
   const ChatContextMenuHorizontalLayout({
     super.key,
     required this.widgetRect,
@@ -44,6 +45,7 @@ class ChatContextMenuHorizontalLayout extends StatefulWidget {
     required this.topPadding,
     this.animation,
     this.applyCupertinoSheetTransition = false,
+    this.onOverlayingAnchorChanged,
   });
 
   /// 锚点矩形（Overlay 坐标系） / Anchor rectangle in overlay coordinates.
@@ -92,6 +94,9 @@ class ChatContextMenuHorizontalLayout extends StatefulWidget {
 
   /// 是否应用 Cupertino 弹性菜单过渡 / Whether to apply the Cupertino sheet transition.
   final bool applyCupertinoSheetTransition;
+
+  /// 菜单叠加悬浮状态变化通知回调 / Callback reporting whether the menu overlays the anchor.
+  final ValueChanged<bool>? onOverlayingAnchorChanged;
 
   @override
   State<ChatContextMenuHorizontalLayout> createState() => _ChatContextMenuHorizontalLayoutState();
@@ -191,9 +196,13 @@ class _ChatContextMenuHorizontalLayoutState extends State<ChatContextMenuHorizon
     );
 
     if (mounted && nextGeometry != _geometry) {
+      final bool? prevOverlaying = _geometry?.isOverlayingAnchor;
       setState(() {
         _geometry = nextGeometry;
       });
+      if (prevOverlaying != nextGeometry.isOverlayingAnchor) {
+        widget.onOverlayingAnchorChanged?.call(nextGeometry.isOverlayingAnchor);
+      }
     }
   }
 
@@ -232,6 +241,8 @@ class _ChatContextMenuHorizontalLayoutState extends State<ChatContextMenuHorizon
     final double effectiveArrowOffset = pinVerticalToBottom
         ? (geometry.constrainedSize.height - geometry.arrowOffset)
         : geometry.arrowOffset;
+    final double? passedArrowOffset = geometry.isOverlayingAnchor ? null : effectiveArrowOffset;
+    final double effectiveArrowHeight = geometry.isOverlayingAnchor ? 0.0 : widget.arrowHeight;
     final Alignment sizeAlignment = Alignment(
       pinHorizontalToRight ? 1.0 : -1.0,
       pinVerticalToBottom ? 1.0 : -1.0,
@@ -239,7 +250,7 @@ class _ChatContextMenuHorizontalLayoutState extends State<ChatContextMenuHorizon
 
     final Widget rawMenu = widget.childBuilder(
       context,
-      effectiveArrowOffset,
+      passedArrowOffset,
       arrowDirection,
       pinVerticalToBottom,
       sizeAlignment,
@@ -260,7 +271,7 @@ class _ChatContextMenuHorizontalLayoutState extends State<ChatContextMenuHorizon
         : rawMenu;
 
     final double visualRight =
-        geometry.menuOffset.dx + geometry.constrainedSize.width + widget.arrowHeight;
+        geometry.menuOffset.dx + geometry.constrainedSize.width + effectiveArrowHeight;
     final double visualBottom = geometry.menuOffset.dy + geometry.constrainedSize.height;
     final bool canPinRight = pinHorizontalToRight && geometry.overlaySize.width > 0;
     final bool canPinBottom = pinVerticalToBottom && geometry.overlaySize.height > 0;

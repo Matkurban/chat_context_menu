@@ -29,6 +29,7 @@ class SelectableMenuOverlayController {
   /// - [resolveActions]: 解析结构化菜单操作项列表 / Resolves structured menu actions.
   /// - [getTextOverlayOffset]: 获取文本左上角在目标 Overlay 中的偏移 / Returns text top-left offset in overlay space.
   /// - [getPointerOverlayPosition]: 获取激活点在目标 Overlay 中的坐标 / Returns activation pointer coordinate in overlay space.
+  /// - [getViewportOverlayRect]: 获取外层滚动视口在目标 Overlay 中的矩形 / Returns enclosing scrollable viewport rect in overlay space.
   /// - [getOverlaySize]: 获取目标 Overlay 尺寸 / Returns the target overlay size.
   /// - [maybeTargetOverlay]: 解析目标 [OverlayState] / Resolves the target [OverlayState].
   /// - [safeMarkNeedsBuild]: 帧相位安全刷新浮层条目回调 / Frame-phase-safe `markNeedsBuild` helper.
@@ -46,6 +47,7 @@ class SelectableMenuOverlayController {
     required this.resolveActions,
     required this.getTextOverlayOffset,
     required this.getPointerOverlayPosition,
+    this.getViewportOverlayRect,
     required this.getOverlaySize,
     required this.maybeTargetOverlay,
     required this.safeMarkNeedsBuild,
@@ -85,6 +87,9 @@ class SelectableMenuOverlayController {
 
   /// 获取触发点在目标 Overlay 中的坐标 / Returns activation pointer coordinate in overlay space.
   final Offset? Function() getPointerOverlayPosition;
+
+  /// 获取外层滚动视口在目标 Overlay 中的矩形 / Returns enclosing scrollable viewport rect in overlay space.
+  final Rect? Function()? getViewportOverlayRect;
 
   /// 获取目标 Overlay 尺寸 / Returns target overlay size.
   final Size? Function() getOverlaySize;
@@ -211,6 +216,7 @@ class SelectableMenuOverlayController {
                 selection: selection,
                 textOverlayOffset: getTextOverlayOffset(),
                 pointerOverlayPosition: getPointerOverlayPosition(),
+                viewportOverlayRect: getViewportOverlayRect?.call(),
                 overlaySize: getOverlaySize(),
                 handleSize: w.selectionStyle.handleSize ?? theme.selectionTheme.handleSize,
                 menuSize: measured,

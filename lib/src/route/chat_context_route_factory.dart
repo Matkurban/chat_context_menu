@@ -1,11 +1,12 @@
 import 'package:chat_context_menu/src/layout/anchor_viewport_clipper.dart';
+import 'package:chat_context_menu/src/models/anchor_clip_result.dart';
 import 'package:chat_context_menu/src/route/chat_context_route.dart';
 import 'package:chat_context_menu/src/theme/chat_context_menu_theme.dart';
 import 'package:chat_context_menu/src/theme/chat_context_menu_theme_data.dart';
 import 'package:chat_context_menu/src/widgets/chat_context_menu.dart';
 import 'package:flutter/widgets.dart';
 
-/// 上下文菜单路由工厂：负责计算锚点视口裁剪矩形、坐标换算、主题捕获与 [ChatContextRoute] 组装。
+/// 上下文菜单路由工厂：负责计算锚点视口裁剪结果、坐标换算、主题捕获与 [ChatContextRoute] 组装。
 ///
 /// Factory that computes clipped anchor bounds, overlay-space pointer coordinates, theme capture, and [ChatContextRoute] construction.
 class ChatContextRouteFactory {
@@ -36,7 +37,7 @@ class ChatContextRouteFactory {
   }) {
     final RenderObject? overlayRenderObject = navigator.overlay?.context.findRenderObject();
     final RenderBox? overlayBox = overlayRenderObject is RenderBox ? overlayRenderObject : null;
-    final Rect widgetRect = AnchorViewportClipper.clipForHole(
+    final AnchorClipResult anchorClipResult = AnchorViewportClipper.clipAnchor(
       context: context,
       anchorRect: renderBox.localToGlobal(Offset.zero, ancestor: overlayBox) & renderBox.size,
       anchorRenderBox: renderBox,
@@ -62,7 +63,8 @@ class ChatContextRouteFactory {
           );
 
     return ChatContextRoute<Object?>(
-      widgetRect: widgetRect,
+      widgetRect: anchorClipResult.visibleRect,
+      anchorClipResult: anchorClipResult,
       themeData: theme,
       capturedThemes: capturedThemes,
       actions: widget.actions,
@@ -72,6 +74,7 @@ class ChatContextRouteFactory {
       submenuMode: widget.submenuMode,
       onMoreReactionsTap: widget.onMoreReactionsTap,
       customContent: customContent,
+      previewBuilder: widget.previewBuilder,
       onDismiss: onDismiss,
       style: widget.style,
       barrierStyle: widget.barrierStyle,

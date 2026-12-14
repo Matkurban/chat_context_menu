@@ -1,4 +1,5 @@
 import 'package:chat_context_menu/src/route/render_hole_barrier_painter.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 /// 承载 [RenderHoleBarrierPainter] 的叶子渲染组件，直接透传动画与几何参数以消除每帧 Widget 重建。
@@ -19,6 +20,7 @@ class HoleBarrierPainterLayer extends LeafRenderObjectWidget {
   /// - [barrierAnchorPadding]: 镂空洞相对锚点的四边外扩留白 / Outward padding around the scaled anchor rect.
   /// - [anchorBorderRadius]: 可选锚点镂空圆角 / Optional corner radii for the anchor cutout.
   /// - [anchorScaleAnimation]: 可选锚点缩放同步动画 / Optional synchronized anchor scale animation.
+  /// - [suppressHoleListenable]: 可选动态抑制镂空洞的监听源 / Optional listenable suppressing the cutout hole.
   /// - [textDirection]: 文本方向 / Text direction used to resolve border radii.
   const HoleBarrierPainterLayer({
     super.key,
@@ -29,6 +31,7 @@ class HoleBarrierPainterLayer extends LeafRenderObjectWidget {
     this.barrierAnchorPadding = EdgeInsets.zero,
     this.anchorBorderRadius,
     this.anchorScaleAnimation,
+    this.suppressHoleListenable,
     this.textDirection = TextDirection.ltr,
   });
 
@@ -53,6 +56,9 @@ class HoleBarrierPainterLayer extends LeafRenderObjectWidget {
   /// 可选锚点缩放同步动画 / Optional synchronized anchor scale animation.
   final Animation<double>? anchorScaleAnimation;
 
+  /// 可选动态抑制镂空洞的监听源 / Optional listenable suppressing the cutout hole.
+  final ValueListenable<bool>? suppressHoleListenable;
+
   /// 文本方向 / Text direction used to resolve border radii.
   final TextDirection textDirection;
 
@@ -66,6 +72,7 @@ class HoleBarrierPainterLayer extends LeafRenderObjectWidget {
       barrierAnchorPadding: barrierAnchorPadding,
       anchorBorderRadius: anchorBorderRadius,
       anchorScaleAnimation: anchorScaleAnimation,
+      suppressHoleListenable: suppressHoleListenable,
       textDirection: textDirection,
     );
   }
@@ -80,6 +87,7 @@ class HoleBarrierPainterLayer extends LeafRenderObjectWidget {
       ..barrierAnchorPadding = barrierAnchorPadding
       ..anchorBorderRadius = anchorBorderRadius
       ..anchorScaleAnimation = anchorScaleAnimation
+      ..suppressHoleListenable = suppressHoleListenable
       ..textDirection = textDirection;
   }
 }

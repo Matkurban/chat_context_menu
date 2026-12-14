@@ -30,6 +30,17 @@ typedef ContextMenuAnchorBuilder = Widget Function(
 /// - 菜单内容组件 / The custom menu content [Widget].
 typedef ContextMenuBuilder = Widget Function(BuildContext context, VoidCallback hideMenu);
 
+/// 超长锚点在视口空间不足时使用的限高可滚动预览卡片内容构建回调类型。
+///
+/// Preview card content builder callback invoked only when an oversized anchor lacks external viewport space for the menu.
+///
+/// **参数 / Parameters:**
+/// - [context]: 构建上下文 / Build context.
+///
+/// **返回值 / Returns:**
+/// - 展示在限高滚动预览卡片内的组件 / The preview widget displayed inside the height-capped scrollable preview card.
+typedef ContextMenuPreviewBuilder = Widget Function(BuildContext context);
+
 /// 可选择文本的自定义菜单内容构建回调类型。
 ///
 /// Custom menu content builder callback for `ChatSelectableText`.

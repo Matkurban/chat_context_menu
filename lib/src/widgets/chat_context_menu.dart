@@ -18,9 +18,9 @@ import 'package:chat_context_menu/src/typedefs/chat_context_menu_typedefs.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-/// 企业级聊天上下文菜单主组件：支持零侵入包裹任意 `Button` 或气泡、全链路闲置零分配、页面级 `tag` 调度、预设操作面板与独立悬浮 Emoji 回应栏、双向角标定位、毛玻璃模糊与渲染层同步缩放遮罩锚点镂空。
+/// 企业级聊天上下文菜单主组件：支持零侵入包裹任意 `Button` 或气泡、全链路闲置零分配、页面级 `tag` 调度、预设操作面板与独立悬浮 Emoji 回应栏、双向角标定位、毛玻璃模糊、超长自适应/限高滚动预览与渲染层同步缩放遮罩锚点镂空。
 ///
-/// Enterprise chat context menu widget with zero-intrusion gesture-arena wrapping, zero-allocation idle fast-path, page-level tag orchestration, built-in action panels & floating emoji reactions, directional arrows, frosted glass, and render-layer synchronized anchor barrier cutouts.
+/// Enterprise chat context menu widget with zero-intrusion gesture-arena wrapping, zero-allocation idle fast-path, page-level tag orchestration, built-in action panels & floating emoji reactions, directional arrows, frosted glass, oversized adaptive/preview modes, and render-layer synchronized anchor barrier cutouts.
 class ChatContextMenu extends StatefulWidget {
   /// 创建一个直接包裹 [child] 的上下文菜单组件。
   ///
@@ -36,6 +36,7 @@ class ChatContextMenu extends StatefulWidget {
   /// - [submenuMode]: 可选二级子菜单呈现模式；为 `null` 时继承主题 `panelTheme.submenuMode` / Optional submenu presentation mode; inherits `panelTheme.submenuMode` when null.
   /// - [onMoreReactionsTap]: 可选回应栏 `+` 更多按钮回调 / Optional callback for the `+` button on the reaction bar.
   /// - [menuBuilder]: 可选自定义菜单内容构建器 / Optional custom menu content builder.
+  /// - [previewBuilder]: 可选超长锚点限高可滚动预览卡片构建器（仅当外部空间不足时启用） / Optional height-capped scrollable preview card builder activated only when an oversized anchor lacks external space.
   /// - [style]: 菜单外观、角标与定位样式配置 / Menu shell, arrow, and positioning style configuration.
   /// - [barrierStyle]: 遮罩颜色、模糊、锚点镂空与激活缩放配置 / Barrier color, blur, anchor cutout, and active scale configuration.
   /// - [animationConfig]: 菜单过渡动画配置 / Transition animation configuration.
@@ -55,6 +56,7 @@ class ChatContextMenu extends StatefulWidget {
     this.submenuMode,
     this.onMoreReactionsTap,
     this.menuBuilder,
+    this.previewBuilder,
     this.style = const ChatContextMenuStyle(),
     this.barrierStyle = const ChatContextMenuBarrierStyle(),
     this.animationConfig = const ChatContextMenuAnimationConfig(),
@@ -81,9 +83,10 @@ class ChatContextMenu extends StatefulWidget {
   /// - [reactions]: 可选独立悬浮 Emoji 快速回应项列表 / Optional floating emoji reaction items.
   /// - [panelLayout]: 预设操作面板排版样式 / Built-in action panel layout style.
   /// - [gridCrossAxisCount]: 宫格布局每行列数；为 `null` 时继承主题 / Number of columns per row in grid layout; inherits theme when null.
-  /// - [submenuMode]: 可选二级子菜单呈现模式；为 `null` 时继承主题 / Optional submenu presentation mode; inherits theme when null.
+  /// - [submenuMode]: 可选二级子菜单呈现模式；为 `null` 时继承主题 `panelTheme.submenuMode` / Optional submenu presentation mode; inherits `panelTheme.submenuMode` when null.
   /// - [onMoreReactionsTap]: 可选回应栏 `+` 更多按钮回调 / Optional callback for the `+` button on the reaction bar.
   /// - [menuBuilder]: 可选自定义菜单内容构建器 / Optional custom menu content builder.
+  /// - [previewBuilder]: 可选超长锚点限高可滚动预览卡片构建器（仅当外部空间不足时启用） / Optional height-capped scrollable preview card builder activated only when an oversized anchor lacks external space.
   /// - [style]: 菜单外观、角标与定位样式配置 / Menu shell, arrow, and positioning style configuration.
   /// - [barrierStyle]: 遮罩颜色、模糊、锚点镂空与激活缩放配置 / Barrier color, blur, anchor cutout, and active scale configuration.
   /// - [animationConfig]: 菜单过渡动画配置 / Transition animation configuration.
@@ -103,6 +106,7 @@ class ChatContextMenu extends StatefulWidget {
     this.submenuMode,
     this.onMoreReactionsTap,
     this.menuBuilder,
+    this.previewBuilder,
     this.style = const ChatContextMenuStyle(),
     this.barrierStyle = const ChatContextMenuBarrierStyle(),
     this.animationConfig = const ChatContextMenuAnimationConfig(),
@@ -149,6 +153,9 @@ class ChatContextMenu extends StatefulWidget {
 
   /// 自定义菜单内容构建器 / Optional custom menu content builder.
   final ContextMenuBuilder? menuBuilder;
+
+  /// 可选超长锚点限高可滚动预览卡片构建器 / Optional scrollable preview card builder for oversized anchors.
+  final ContextMenuPreviewBuilder? previewBuilder;
 
   /// 菜单外观、角标与定位样式配置 / Menu visual shell, arrow, and positioning style configuration.
   final ChatContextMenuStyle style;

@@ -59,31 +59,24 @@ class ChatMessageBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme colors = Theme.of(context).colorScheme;
-    final Color bubbleColor = isMe
-        ? colors.primaryContainer
-        : colors.surfaceContainerHighest;
+    final Color bubbleColor = isMe ? colors.primaryContainer : colors.surfaceContainerHighest;
 
     return Column(
-      crossAxisAlignment: isMe
-          ? CrossAxisAlignment.end
-          : CrossAxisAlignment.start,
+      crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         Padding(
           padding: const EdgeInsets.only(bottom: 4, left: 4, right: 4),
           child: Text(
             '$sender · $timestamp',
-            style: Theme.of(context).textTheme.labelSmall
-                ?.copyWith(color: colors.onSurfaceVariant),
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(color: colors.onSurfaceVariant),
           ),
         ),
         DecoratedBox(
           decoration: BoxDecoration(
             color: bubbleColor,
             borderRadius: borderRadius,
-            border: Border.all(
-              color: colors.outlineVariant.withValues(alpha: 0.45),
-            ),
+            border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.45)),
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -101,15 +94,10 @@ class ChatMessageBubble extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: colors.surfaceContainerHigh,
                       borderRadius: const BorderRadius.all(Radius.circular(12)),
-                      border: Border.all(
-                        color: colors.outlineVariant.withValues(alpha: 0.5),
-                      ),
+                      border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.5)),
                     ),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       child: Text(emoji, style: const TextStyle(fontSize: 13)),
                     ),
                   ),

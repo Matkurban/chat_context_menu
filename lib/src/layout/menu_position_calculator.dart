@@ -6,9 +6,9 @@ import 'package:chat_context_menu/src/enums/chat_context_menu_position_mode.dart
 import 'package:chat_context_menu/src/models/menu_layout_geometry.dart';
 import 'package:flutter/widgets.dart';
 
-/// 路由菜单与可选择文本菜单统一共用的纵/横向定位、边缘收敛与角标防圆角溢出计算引擎。
+/// 路由菜单与可选择文本菜单统一共用的纵/横向定位、边缘收敛、超长叠加降级与角标防圆角溢出计算引擎。
 ///
-/// Unified geometry calculation engine shared by both route-based context menus and selectable text menus for vertical/horizontal placement, viewport clamping, and corner-safe arrow offsetting.
+/// Unified geometry calculation engine shared by both route-based context menus and selectable text menus for vertical/horizontal placement, oversized overlay fallback, viewport clamping, and corner-safe arrow offsetting.
 abstract final class MenuPositionCalculator {
   /// 计算纵向布局（[Axis.vertical]）下的菜单位置、约束尺寸、角标方向及安全偏移。
   ///
@@ -59,7 +59,7 @@ abstract final class MenuPositionCalculator {
     final double bottomLimit = topLimit + availableHeightFromConstraints;
 
     final double availableHeight = max(0.0, bottomLimit - topLimit);
-    final double maxChildHeight = max(0.0, availableHeight - arrowHeight);
+    double maxChildHeight = max(0.0, availableHeight - arrowHeight);
     double constrainedChildHeight = menuSize.height;
     double effectiveSpacing = spacing;
 
@@ -68,16 +68,99 @@ abstract final class MenuPositionCalculator {
       effectiveSpacing = 0;
     }
 
-    final double menuHeight = constrainedChildHeight + arrowHeight;
-    final double totalHeight = menuHeight + effectiveSpacing;
+    double menuHeight = constrainedChildHeight + arrowHeight;
+    double totalHeight = menuHeight + effectiveSpacing;
     final double widgetBottomSpace = bottomLimit - anchorRect.bottom;
     final double widgetTopSpace = anchorRect.top - topLimit;
-    final bool fitsWithWidgetAnchor =
+    final bool fitsOutsideAnchor =
         widgetTopSpace >= totalHeight || widgetBottomSpace >= totalHeight;
-    final bool usePointerAnchor =
-        pointerRect != null &&
-        (positionMode == ChatContextMenuPositionMode.pointer || !fitsWithWidgetAnchor);
 
+    final double minX = horizontalMargin;
+    final double maxX = max(minX, overlaySize.width - menuSize.width - horizontalMargin);
+
+    if (!fitsOutsideAnchor) {
+      maxChildHeight = availableHeight;
+      constrainedChildHeight = min(menuSize.height, maxChildHeight);
+      effectiveSpacing = constrainedChildHeight < menuSize.height ? 0.0 : spacing;
+      menuHeight = constrainedChildHeight;
+      totalHeight = menuHeight + effectiveSpacing;
+      final double minY = topLimit;
+      final double maxY = max(minY, bottomLimit - menuHeight);
+
+      final Rect effectiveAnchor;
+      final double x;
+      final double y;
+      ArrowVerticalDirection arrowDirection;
+
+      if (pointerRect != null) {
+        final double clampedTop = pointerRect.top.clamp(topLimit, bottomLimit);
+        final double clampedBottom = pointerRect.bottom.clamp(topLimit, bottomLimit);
+        final Rect clampedPointer = Rect.fromLTRB(
+          pointerRect.left,
+          min(clampedTop, clampedBottom),
+          pointerRect.right,
+          max(clampedTop, clampedBottom),
+        );
+        effectiveAnchor = clampedPointer;
+        final double pBottomSpace = bottomLimit - clampedPointer.bottom;
+        final double pTopSpace = clampedPointer.top - topLimit;
+        if (preferTop) {
+          if (pTopSpace >= totalHeight || pTopSpace > pBottomSpace) {
+            arrowDirection = ArrowVerticalDirection.down;
+            y = (clampedPointer.top - menuHeight - effectiveSpacing).clamp(minY, maxY);
+          } else {
+            arrowDirection = ArrowVerticalDirection.up;
+            y = (clampedPointer.bottom + effectiveSpacing).clamp(minY, maxY);
+          }
+        } else {
+          if (pBottomSpace >= totalHeight || pBottomSpace >= pTopSpace) {
+            arrowDirection = ArrowVerticalDirection.up;
+            y = (clampedPointer.bottom + effectiveSpacing).clamp(minY, maxY);
+          } else {
+            arrowDirection = ArrowVerticalDirection.down;
+            y = (clampedPointer.top - menuHeight - effectiveSpacing).clamp(minY, maxY);
+          }
+        }
+        x = (clampedPointer.center.dx - menuSize.width / 2).clamp(minX, maxX);
+      } else {
+        effectiveAnchor = anchorRect;
+        arrowDirection = ArrowVerticalDirection.up;
+        final double bandTop = max(anchorRect.top, topLimit);
+        final double bandBottom = min(anchorRect.bottom, bottomLimit);
+        final double visibleBandCenterY = bandBottom > bandTop
+            ? (bandTop + bandBottom) / 2
+            : (topLimit + bottomLimit) / 2;
+        y = (visibleBandCenterY - menuHeight / 2).clamp(minY, maxY);
+        x = (anchorRect.center.dx - menuSize.width / 2).clamp(minX, maxX);
+      }
+
+      final double safeMargin = maxRadius(borderRadius) + arrowWidth / 2;
+      final double arrowOffset = clampArrowOffset(
+        rawOffset: effectiveAnchor.center.dx - x,
+        extent: menuSize.width,
+        safeMargin: safeMargin,
+      );
+      final Offset center = Offset(x + menuSize.width / 2, y + menuHeight / 2);
+      final Alignment alignment = normalizedOverlayAlignment(
+        point: effectiveAnchor.center,
+        overlaySize: overlaySize,
+      );
+
+      return MenuLayoutGeometry(
+        menuOffset: Offset(x, y),
+        constrainedSize: Size(menuSize.width, constrainedChildHeight),
+        arrowOffset: arrowOffset,
+        verticalArrow: arrowDirection,
+        scaleAlignment: alignment,
+        anchorCenter: center,
+        maxHeight: constrainedChildHeight < menuSize.height ? constrainedChildHeight : null,
+        overlaySize: overlaySize,
+        isOverlayingAnchor: true,
+      );
+    }
+
+    final bool usePointerAnchor =
+        pointerRect != null && positionMode == ChatContextMenuPositionMode.pointer;
     final Rect effectiveAnchor = usePointerAnchor ? pointerRect : anchorRect;
     final double bottomSpace = bottomLimit - effectiveAnchor.bottom;
     final double topSpace = effectiveAnchor.top - topLimit;
@@ -126,8 +209,6 @@ abstract final class MenuPositionCalculator {
     final double maxY = max(minY, bottomLimit - menuHeight);
     y = y.clamp(minY, maxY);
 
-    final double minX = horizontalMargin;
-    final double maxX = max(minX, overlaySize.width - menuSize.width - horizontalMargin);
     final double x = (effectiveAnchor.center.dx - menuSize.width / 2).clamp(minX, maxX);
 
     final double safeMargin = maxRadius(borderRadius) + arrowWidth / 2;
@@ -203,14 +284,18 @@ abstract final class MenuPositionCalculator {
     final double topLimit = mediaPadding.top + topPadding;
     final double bottomLimit = overlaySize.height - (mediaPadding.bottom + viewInsetsBottom);
 
-    final double menuTotalWidth = menuSize.width + arrowHeight;
+    final double rawMenuTotalWidth = menuSize.width + arrowHeight;
+    final double anchorRightSpace = rightLimit - anchorRect.right - spacing;
+    final double anchorLeftSpace = anchorRect.left - leftLimit - spacing;
+    final bool isOverlayingAnchor =
+        anchorLeftSpace < rawMenuTotalWidth && anchorRightSpace < rawMenuTotalWidth;
+    final double effectiveArrowHeight = isOverlayingAnchor ? 0.0 : arrowHeight;
+    final double menuTotalWidth = menuSize.width + effectiveArrowHeight;
+
     double rightSpace = rightLimit - effectiveAnchor.right - spacing;
     double leftSpace = effectiveAnchor.left - leftLimit - spacing;
 
-    if (!isPointerMode &&
-        leftSpace < menuTotalWidth &&
-        rightSpace < menuTotalWidth &&
-        pointerRect != null) {
+    if (!isPointerMode && isOverlayingAnchor && pointerRect != null) {
       effectiveAnchor = pointerRect;
       rightSpace = rightLimit - effectiveAnchor.right - spacing;
       leftSpace = effectiveAnchor.left - leftLimit - spacing;
@@ -274,6 +359,7 @@ abstract final class MenuPositionCalculator {
       scaleAlignment: alignment,
       anchorCenter: center,
       overlaySize: overlaySize,
+      isOverlayingAnchor: isOverlayingAnchor,
     );
   }
 

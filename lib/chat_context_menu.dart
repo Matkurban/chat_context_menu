@@ -19,6 +19,7 @@ export 'src/enums/chat_context_menu_position_mode.dart';
 export 'src/enums/chat_context_menu_submenu_mode.dart';
 
 // Models & Configurations
+export 'src/models/anchor_clip_result.dart';
 export 'src/models/chat_context_menu_action.dart';
 export 'src/models/chat_context_menu_animation_config.dart';
 export 'src/models/chat_context_menu_barrier_style.dart';

@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart';
 
-/// 遮罩镂空圆角矩形、中心缩放与内边距扩展计算工具类。
+/// 遮罩镂空圆角矩形、中心缩放、裁边圆角归零与内边距扩展计算工具类。
 ///
-/// Utility for computing center-scaled rects, inflated barrier cutout rectangles, and rounded hole shapes.
+/// Utility for computing center-scaled rects, inflated barrier cutout rectangles, clipped corner radii, and rounded hole shapes.
 abstract final class HoleCutoutCalculator {
   /// 以矩形中心为基准按 [scale] 等比缩放矩形；当 `scale == 1.0` 时直接返回原矩形。
   ///
@@ -39,6 +39,40 @@ abstract final class HoleCutoutCalculator {
       rect.top - padding.top,
       rect.right + padding.right,
       rect.bottom + padding.bottom,
+    );
+  }
+
+  /// 将被滚动视口或裁剪祖先裁切的边缘相邻圆角归零，使超长气泡边界镂空平齐利落。
+  ///
+  /// Zeroes out corner radii adjacent to any clipped edge so oversized cutouts align flush with viewport boundaries.
+  ///
+  /// **参数 / Parameters:**
+  /// - [borderRadius]: 原始镂空圆角配置 / Original cutout border radius.
+  /// - [clippedTop]: 顶部是否被裁剪 / Whether the top edge is clipped.
+  /// - [clippedBottom]: 底部是否被裁剪 / Whether the bottom edge is clipped.
+  /// - [clippedLeft]: 左侧是否被裁剪 / Whether the left edge is clipped.
+  /// - [clippedRight]: 右侧是否被裁剪 / Whether the right edge is clipped.
+  ///
+  /// **返回值 / Returns:**
+  /// - 裁边归零后的 [BorderRadius]；若原值为 `null` 或零圆角则原样返回 / Adjusted [BorderRadius] with clipped corners zeroed.
+  static BorderRadius? resolveClippedBorderRadius({
+    required BorderRadius? borderRadius,
+    required bool clippedTop,
+    required bool clippedBottom,
+    required bool clippedLeft,
+    required bool clippedRight,
+  }) {
+    if (borderRadius == null || borderRadius == BorderRadius.zero) {
+      return borderRadius;
+    }
+    if (!clippedTop && !clippedBottom && !clippedLeft && !clippedRight) {
+      return borderRadius;
+    }
+    return BorderRadius.only(
+      topLeft: (clippedTop || clippedLeft) ? Radius.zero : borderRadius.topLeft,
+      topRight: (clippedTop || clippedRight) ? Radius.zero : borderRadius.topRight,
+      bottomLeft: (clippedBottom || clippedLeft) ? Radius.zero : borderRadius.bottomLeft,
+      bottomRight: (clippedBottom || clippedRight) ? Radius.zero : borderRadius.bottomRight,
     );
   }
 

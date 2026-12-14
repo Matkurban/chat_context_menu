@@ -55,6 +55,9 @@ class SelectableScrollCoordinator {
   /// 外层容器是否正在滚动 / Whether the enclosing scrollable is currently scrolling.
   bool _isScrolling = false;
 
+  /// 程序化瞬时滚动（`jumpTo`）后是否已预约帧末刷新浮层 / Whether a post-frame overlay refresh is scheduled after programmatic `jumpTo`.
+  bool _jumpRefreshScheduled = false;
+
   /// 延迟创建的边缘自动滚动器 / Lazily created edge auto-scroller.
   SelectableAutoScroller? _autoScroller;
 
@@ -128,9 +131,25 @@ class SelectableScrollCoordinator {
     _autoScroller = null;
   }
 
-  /// 滚动位置变动时触发隐藏浮层 / Triggers overlay hiding when scrolling begins.
+  /// 滚动位置变动时触发隐藏浮层；若为程序化瞬时跳转（`jumpTo`），则预约帧末重定位浮层以防永久隐藏。
+  ///
+  /// Hides overlays during active scrolling, or schedules a post-frame reposition on programmatic `jumpTo`.
   void _onScroll() {
-    if (!isMounted() || !isActive() || _isScrolling) return;
+    if (!isMounted() || !isActive()) return;
+    final bool scrolling = _scrollPosition?.isScrollingNotifier.value ?? false;
+    if (!scrolling) {
+      if (!_jumpRefreshScheduled) {
+        _jumpRefreshScheduled = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _jumpRefreshScheduled = false;
+          if (isMounted() && isActive() && !_isScrolling) {
+            onScrollStopped();
+          }
+        });
+      }
+      return;
+    }
+    if (_isScrolling) return;
     _isScrolling = true;
     onScrollStarted();
   }
