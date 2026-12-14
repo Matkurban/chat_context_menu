@@ -34,6 +34,11 @@ export 'src/shapes/chat_context_menu_horizontal_shape.dart';
 export 'src/shapes/chat_context_menu_vertical_shape.dart';
 
 // Theme
+export 'src/theme/chat_context_menu_motion_theme_data.dart';
+export 'src/theme/chat_context_menu_panel_theme_data.dart';
+export 'src/theme/chat_context_menu_reaction_theme_data.dart';
+export 'src/theme/chat_context_menu_selection_theme_data.dart';
+export 'src/theme/chat_context_menu_shell_theme_data.dart';
 export 'src/theme/chat_context_menu_theme.dart';
 export 'src/theme/chat_context_menu_theme_data.dart';
 

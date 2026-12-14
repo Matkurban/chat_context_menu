@@ -6,6 +6,7 @@ import 'package:chat_context_menu/src/models/chat_context_menu_reaction.dart';
 import 'package:chat_context_menu/src/models/chat_context_menu_style.dart';
 import 'package:chat_context_menu/src/theme/chat_context_menu_theme.dart';
 import 'package:chat_context_menu/src/theme/chat_context_menu_theme_data.dart';
+import 'package:chat_context_menu/src/typedefs/chat_context_menu_typedefs.dart';
 import 'package:chat_context_menu/src/widgets/chat_context_menu_panel.dart';
 import 'package:chat_context_menu/src/widgets/chat_context_menu_reaction_bar.dart';
 import 'package:chat_context_menu/src/widgets/chat_context_menu_shell.dart';
@@ -24,24 +25,27 @@ class ChatContextMenuCompositeSheet extends StatelessWidget {
   /// - [actions]: 可选的结构化操作项列表 / Optional structured action items.
   /// - [reactions]: 可选的 Emoji 快速回应项列表 / Optional quick reaction items.
   /// - [panelLayout]: 预设操作面板排版样式 / Built-in action panel layout style.
-  /// - [gridCrossAxisCount]: 宫格布局每行列数 / Number of columns in grid layout.
+  /// - [gridCrossAxisCount]: 可选宫格布局每行列数；为空时继承 `panelTheme.gridCrossAxisCount` / Optional grid columns; inherits `panelTheme` when null.
   /// - [onMoreReactionsTap]: 可选的回应栏 `+` 更多回调 / Optional `+` callback on the reaction bar.
   /// - [customContent]: 可选的自定义菜单内容组件（存在时替代预设操作面板） / Optional custom content widget displayed instead of the default panel.
   /// - [onDismiss]: 关闭菜单回调 / Callback invoked to dismiss the menu.
-  /// - [reactionBarSpacing]: 回应栏与菜单主体外壳之间的垂直间距；为 `null` 时使用主题 `reactionBarSpacing` / Vertical gap between the reaction bar and the menu body shell; falls back to theme `reactionBarSpacing` when null.
-  /// - [style]: 可选的菜单外壳样式配置；传入时自动用 [ChatContextMenuShell] 仅包裹菜单主体 / Optional shell style configuration; when provided, wraps only the menu body in [ChatContextMenuShell].
+  /// - [reactionBarSpacing]: 回应栏与菜单主体外壳之间的垂直间距；为 `null` 时使用主题 `reactionBarSpacing` / Vertical gap between reaction bar and menu shell.
+  /// - [style]: 可选的菜单外壳样式配置；传入时自动用 [ChatContextMenuShell] 仅包裹菜单主体 / Optional shell style configuration.
   /// - [resolvedBackgroundColor]: 解析后的表面背景色 / Resolved surface background color.
   /// - [resolvedBorderRadius]: 解析后的菜单主体圆角 / Resolved border radius for the menu body shell.
   /// - [resolvedShadows]: 解析后的阴影列表 / Resolved elevation shadows.
   /// - [arrowOffset]: 传给菜单主体外壳的角标中心偏移量 / Arrow center offset passed to [ChatContextMenuShell].
   /// - [verticalArrowDirection]: 纵向布局时的角标方向 / Vertical arrow direction.
   /// - [horizontalArrowDirection]: 横向布局时的角标方向 / Horizontal arrow direction.
+  /// - [arrowFromEnd]: 是否以末边（右/底）为 [arrowOffset] 测量基准 / Whether [arrowOffset] is measured from the trailing edge.
+  /// - [panelSizeAlignment]: 面板形变与切换栈的锚点对齐基准 / Anchor alignment for panel size morphing and switcher stacking.
+  /// - [submenuTransitionBuilder]: 可选二级子菜单切换过渡构建器 / Optional custom submenu transition builder.
   const ChatContextMenuCompositeSheet({
     super.key,
     this.actions,
     this.reactions,
     this.panelLayout = ChatContextMenuPanelLayout.grid,
-    this.gridCrossAxisCount = 4,
+    this.gridCrossAxisCount,
     this.onMoreReactionsTap,
     this.customContent,
     this.onDismiss,
@@ -53,82 +57,64 @@ class ChatContextMenuCompositeSheet extends StatelessWidget {
     this.arrowOffset,
     this.verticalArrowDirection,
     this.horizontalArrowDirection,
+    this.arrowFromEnd = false,
+    this.panelSizeAlignment = Alignment.topLeft,
+    this.submenuTransitionBuilder,
   });
 
-  /// 结构化操作项列表。
-  ///
-  /// Structured action items.
+  /// 结构化操作项列表 / Structured action items.
   final List<ChatContextMenuAction>? actions;
 
-  /// Emoji 快速回应项列表。
-  ///
-  /// Quick reaction items.
+  /// Emoji 快速回应项列表 / Quick reaction items.
   final List<ChatContextMenuReaction>? reactions;
 
-  /// 预设操作面板布局样式。
-  ///
-  /// Built-in action panel layout style.
+  /// 预设操作面板布局样式 / Built-in action panel layout style.
   final ChatContextMenuPanelLayout panelLayout;
 
-  /// 宫格每行列数。
-  ///
-  /// Number of grid columns per row.
-  final int gridCrossAxisCount;
+  /// 可选宫格每行列数 / Optional number of grid columns per row.
+  final int? gridCrossAxisCount;
 
-  /// 回应栏 `+` 更多按钮回调。
-  ///
-  /// Optional callback for the `+` button on the reaction bar.
+  /// 回应栏 `+` 更多按钮回调 / Optional callback for the `+` button on the reaction bar.
   final VoidCallback? onMoreReactionsTap;
 
-  /// 自定义菜单内容组件。
-  ///
-  /// Custom menu content widget.
+  /// 自定义菜单内容组件 / Custom menu content widget.
   final Widget? customContent;
 
-  /// 关闭菜单回调。
-  ///
-  /// Dismiss callback.
+  /// 关闭菜单回调 / Dismiss callback.
   final VoidCallback? onDismiss;
 
-  /// 回应栏与菜单主体之间的可选垂直间距（为空时继承主题配置）。
-  ///
-  /// Optional vertical spacing between the reaction bar and the menu body shell (defaults to theme).
+  /// 回应栏与菜单主体之间的可选垂直间距 / Optional vertical spacing between the reaction bar and menu shell.
   final double? reactionBarSpacing;
 
-  /// 可选菜单外壳样式配置；提供时由本组件内部仅用 [ChatContextMenuShell] 包裹菜单主体。
-  ///
-  /// Optional menu shell style; when non-null, wraps only the menu body in [ChatContextMenuShell].
+  /// 可选菜单外壳样式配置 / Optional menu shell style.
   final ChatContextMenuStyle? style;
 
-  /// 解析后的表面背景色。
-  ///
-  /// Resolved surface background color.
+  /// 解析后的表面背景色 / Resolved surface background color.
   final Color? resolvedBackgroundColor;
 
-  /// 解析后的菜单主体圆角。
-  ///
-  /// Resolved corner radius for the menu body shell.
+  /// 解析后的菜单主体圆角 / Resolved corner radius for the menu body shell.
   final BorderRadius? resolvedBorderRadius;
 
-  /// 解析后的投影列表。
-  ///
-  /// Resolved shadow list.
+  /// 解析后的投影列表 / Resolved shadow list.
   final List<BoxShadow>? resolvedShadows;
 
-  /// 菜单主体外壳的角标偏移量。
-  ///
-  /// Arrow center offset for the menu body shell.
+  /// 菜单主体外壳的角标偏移量 / Arrow center offset for the menu body shell.
   final double? arrowOffset;
 
-  /// 纵向角标方向。
-  ///
-  /// Vertical arrow direction.
+  /// 纵向角标方向 / Vertical arrow direction.
   final ArrowVerticalDirection? verticalArrowDirection;
 
-  /// 横向角标方向。
-  ///
-  /// Horizontal arrow direction.
+  /// 横向角标方向 / Horizontal arrow direction.
   final ArrowHorizontalDirection? horizontalArrowDirection;
+
+  /// 是否以末边（右/底）为角标偏移测量基准 / Whether [arrowOffset] is measured from the trailing edge.
+  final bool arrowFromEnd;
+
+  /// 面板形变与切换栈的锚点对齐基准 / Anchor alignment passed to [ChatContextMenuPanel].
+  final Alignment panelSizeAlignment;
+
+  /// 可选二级子菜单切换过渡构建器 / Optional custom transition builder for submenu navigation.
+  final ChatContextMenuSubmenuTransitionBuilder? submenuTransitionBuilder;
 
   @override
   Widget build(BuildContext context) {
@@ -141,6 +127,8 @@ class ChatContextMenuCompositeSheet extends StatelessWidget {
                 actions: actions!,
                 layout: panelLayout,
                 gridCrossAxisCount: gridCrossAxisCount,
+                sizeAlignment: panelSizeAlignment,
+                submenuTransitionBuilder: submenuTransitionBuilder,
                 onDismiss: onDismiss,
               )
             : null);
@@ -163,6 +151,7 @@ class ChatContextMenuCompositeSheet extends StatelessWidget {
                   horizontalArrowDirection: horizontalArrowDirection,
                   arrowHeight: shellStyle.arrowHeight,
                   arrowWidth: shellStyle.arrowWidth,
+                  arrowFromEnd: arrowFromEnd,
                   constraints: shellStyle.menuConstraints,
                   child: rawBody,
                 ));
@@ -178,7 +167,7 @@ class ChatContextMenuCompositeSheet extends StatelessWidget {
         backgroundColor: resolvedBackgroundColor,
         shadows: resolvedShadows,
         border: shellStyle?.border,
-        backdropBlurSigma: shellStyle?.backdropBlurSigma ?? 0.0,
+        backdropBlurSigma: shellStyle?.backdropBlurSigma,
       );
 
       if (body == null) {
@@ -189,7 +178,9 @@ class ChatContextMenuCompositeSheet extends StatelessWidget {
             verticalArrowDirection == ArrowVerticalDirection.up || horizontalArrowDirection != null;
         content = Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: panelSizeAlignment.x > 0
+              ? CrossAxisAlignment.end
+              : CrossAxisAlignment.start,
           children: reactionOnBottom
               ? <Widget>[body, SizedBox(height: effectiveGap), reactionBar]
               : <Widget>[reactionBar, SizedBox(height: effectiveGap), body],

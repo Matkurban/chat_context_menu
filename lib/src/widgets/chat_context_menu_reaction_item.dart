@@ -1,4 +1,5 @@
 import 'package:chat_context_menu/src/models/chat_context_menu_reaction.dart';
+import 'package:chat_context_menu/src/theme/chat_context_menu_reaction_theme_data.dart';
 import 'package:chat_context_menu/src/theme/chat_context_menu_theme.dart';
 import 'package:chat_context_menu/src/theme/chat_context_menu_theme_data.dart';
 import 'package:flutter/widgets.dart';
@@ -17,14 +18,10 @@ class ChatContextMenuReactionItem extends StatefulWidget {
   /// - [onSelected]: 点击该回应项后执行的外部回调（如自动关闭菜单） / Optional callback invoked after tapping the reaction (e.g. dismissing the menu).
   const ChatContextMenuReactionItem({super.key, required this.reaction, this.onSelected});
 
-  /// 回应项数据模型。
-  ///
-  /// Reaction item data model.
+  /// 回应项数据模型 / Reaction item data model.
   final ChatContextMenuReaction reaction;
 
-  /// 点击回应项后的外部回调。
-  ///
-  /// Optional post-tap callback (such as auto-dismissing the menu).
+  /// 点击回应项后的外部回调 / Optional post-tap callback (such as auto-dismissing the menu).
   final VoidCallback? onSelected;
 
   @override
@@ -35,19 +32,13 @@ class ChatContextMenuReactionItem extends StatefulWidget {
 ///
 /// State for [ChatContextMenuReactionItem], managing hover and press scale feedback.
 class _ChatContextMenuReactionItemState extends State<ChatContextMenuReactionItem> {
-  /// 鼠标指针是否正悬停在当前表情胶囊上。
-  ///
-  /// Whether a pointer is currently hovering over this reaction pill.
+  /// 鼠标指针是否正悬停在当前表情胶囊上 / Whether a pointer is currently hovering over this reaction pill.
   bool _hovered = false;
 
-  /// 当前表情胶囊是否正处于按压状态。
-  ///
-  /// Whether this reaction pill is currently pressed down.
+  /// 当前表情胶囊是否正处于按压状态 / Whether this reaction pill is currently pressed down.
   bool _pressed = false;
 
-  /// 处理表情点击：先执行外部回应回调，再触发可选的菜单关闭回调。
-  ///
-  /// Handles tapping the reaction by invoking its callback and then the optional dismiss callback.
+  /// 处理表情点击：先执行外部回应回调，再触发可选的菜单关闭回调 / Invokes reaction callback then optional dismiss callback.
   void _handleTap() {
     widget.reaction.onTap?.call();
     widget.onSelected?.call();
@@ -56,6 +47,7 @@ class _ChatContextMenuReactionItemState extends State<ChatContextMenuReactionIte
   @override
   Widget build(BuildContext context) {
     final ChatContextMenuThemeData theme = ChatContextMenuTheme.resolve(context);
+    final ChatContextMenuReactionThemeData reactionTheme = theme.reactionTheme;
     final Color backgroundColor = widget.reaction.isSelected
         ? theme.selectedReactionBackgroundColor
         : _pressed
@@ -65,9 +57,9 @@ class _ChatContextMenuReactionItemState extends State<ChatContextMenuReactionIte
         : const Color(0x00000000);
 
     final double scale = _pressed
-        ? 0.86
+        ? reactionTheme.pressedScale
         : _hovered
-        ? 1.14
+        ? reactionTheme.hoverScale
         : 1.0;
 
     return Semantics(
@@ -89,15 +81,15 @@ class _ChatContextMenuReactionItemState extends State<ChatContextMenuReactionIte
           onTap: _handleTap,
           child: AnimatedScale(
             scale: scale,
-            duration: const Duration(milliseconds: 120),
-            curve: Curves.easeOutBack,
+            duration: reactionTheme.scaleDuration,
+            curve: reactionTheme.scaleCurve,
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: backgroundColor,
                 borderRadius: theme.reactionItemBorderRadius,
               ),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
+                padding: reactionTheme.itemPadding,
                 child:
                     widget.reaction.customWidget ??
                     Text(widget.reaction.emoji, style: theme.reactionEmojiStyle),

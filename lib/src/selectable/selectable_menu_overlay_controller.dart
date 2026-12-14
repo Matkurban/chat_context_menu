@@ -139,10 +139,11 @@ class SelectableMenuOverlayController {
 
     final int menuToken = ++_menuToken;
     final ChatContextMenuAnimationConfig animConfig = getWidget().animationConfig;
+    final ChatContextMenuThemeData initialTheme = ChatContextMenuTheme.resolve(getContext());
     final AnimationController controller = AnimationController(
       vsync: vsync,
-      duration: animConfig.resolvedDuration,
-      reverseDuration: animConfig.resolvedReverseDuration,
+      duration: animConfig.resolveDurationWithTheme(initialTheme.motionTheme),
+      reverseDuration: animConfig.resolveReverseDurationWithTheme(initialTheme.motionTheme),
     );
     _menuAnimationController = controller;
     _menuSize = null;
@@ -205,7 +206,7 @@ class SelectableMenuOverlayController {
                 textOverlayOffset: getTextOverlayOffset(),
                 pointerOverlayPosition: getPointerOverlayPosition(),
                 overlaySize: getOverlaySize(),
-                handleSize: w.selectionStyle.handleSize,
+                handleSize: w.selectionStyle.handleSize ?? theme.selectionTheme.handleSize,
                 menuSize: measured,
                 actions: actions,
                 reactions: w.reactions,

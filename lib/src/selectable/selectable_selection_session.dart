@@ -7,6 +7,8 @@ import 'package:chat_context_menu/src/selectable/chat_selectable_text.dart';
 import 'package:chat_context_menu/src/selectable/selectable_overlay_coordinator.dart';
 import 'package:chat_context_menu/src/selectable/selectable_scroll_coordinator.dart';
 import 'package:chat_context_menu/src/selectable/selectable_text_layout_engine.dart';
+import 'package:chat_context_menu/src/theme/chat_context_menu_selection_theme_data.dart';
+import 'package:chat_context_menu/src/theme/chat_context_menu_theme.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -397,10 +399,13 @@ class SelectableSelectionSession {
     if (w.actionsBuilder != null) {
       return w.actionsBuilder!(getContext(), text, onHideMenu, onSelectAll);
     }
+    final ChatContextMenuSelectionThemeData selectionTheme = ChatContextMenuTheme.resolve(
+      getContext(),
+    ).selectionTheme;
     return <ChatContextMenuAction>[
       ChatContextMenuAction(
         id: 'copy',
-        label: 'Copy',
+        label: selectionTheme.copyLabel,
         icon: CupertinoIcons.doc_on_doc,
         shortcutLabel: '⌘C',
         onPressed: () {
@@ -410,7 +415,7 @@ class SelectableSelectionSession {
       if (_selection.start > 0 || _selection.end < engine.textLength)
         ChatContextMenuAction(
           id: 'select_all',
-          label: 'Select All',
+          label: selectionTheme.selectAllLabel,
           icon: CupertinoIcons.selection_pin_in_out,
           shortcutLabel: '⌘A',
           autoDismiss: false,

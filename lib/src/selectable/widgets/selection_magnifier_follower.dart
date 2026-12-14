@@ -1,3 +1,4 @@
+import 'package:chat_context_menu/src/theme/chat_context_menu_selection_theme_data.dart';
 import 'package:chat_context_menu/src/theme/chat_context_menu_theme.dart';
 import 'package:chat_context_menu/src/theme/chat_context_menu_theme_data.dart';
 import 'package:flutter/widgets.dart';
@@ -24,45 +25,43 @@ class SelectionMagnifierFollower extends StatelessWidget {
     required this.magnificationScale,
   });
 
-  /// 当前焦点在 Overlay 坐标系中的位置。
-  ///
-  /// Current focal point in overlay coordinates.
+  /// 当前焦点在 Overlay 坐标系中的位置 / Current focal point in overlay coordinates.
   final Offset overlayPosition;
 
-  /// 宿主 Overlay 尺寸。
-  ///
-  /// Hosting overlay dimensions.
+  /// 宿主 Overlay 尺寸 / Hosting overlay dimensions.
   final Size overlaySize;
 
-  /// 放大镜尺寸。
-  ///
-  /// Magnifier lens size.
+  /// 放大镜尺寸 / Magnifier lens size.
   final Size magnifierSize;
 
-  /// 放大镜缩放倍率。
-  ///
-  /// Magnification scale factor.
+  /// 放大镜缩放倍率 / Magnification scale factor.
   final double magnificationScale;
-
-  /// 放大镜相对当前手指焦点的垂直抬升距离 / Vertical lift keeping the lens above the user's finger.
-  static const double _verticalLift = 52.0;
 
   @override
   Widget build(BuildContext context) {
     final ChatContextMenuThemeData theme = ChatContextMenuTheme.resolve(context);
-    final double maxLeft = (overlaySize.width - magnifierSize.width - 8).clamp(
-      8.0,
+    final ChatContextMenuSelectionThemeData selectionTheme = theme.selectionTheme;
+    final double edgePadding = selectionTheme.magnifierEdgePadding;
+    final double maxLeft = (overlaySize.width - magnifierSize.width - edgePadding).clamp(
+      edgePadding,
       double.infinity,
     );
-    final double left = (overlayPosition.dx - magnifierSize.width / 2).clamp(8.0, maxLeft);
-    final double top = (overlayPosition.dy - magnifierSize.height - _verticalLift).clamp(
-      8.0,
-      (overlaySize.height - magnifierSize.height - 8).clamp(8.0, double.infinity),
-    );
+    final double left = (overlayPosition.dx - magnifierSize.width / 2).clamp(edgePadding, maxLeft);
+    final double top =
+        (overlayPosition.dy - magnifierSize.height - selectionTheme.magnifierVerticalLift).clamp(
+          edgePadding,
+          (overlaySize.height - magnifierSize.height - edgePadding).clamp(
+            edgePadding,
+            double.infinity,
+          ),
+        );
     final Offset focalOffset = Offset(
       overlayPosition.dx - (left + magnifierSize.width / 2),
       overlayPosition.dy - (top + magnifierSize.height / 2),
     );
+    final BorderRadius borderRadius =
+        selectionTheme.magnifierBorderRadius ??
+        BorderRadius.all(Radius.circular(magnifierSize.height / 2));
 
     return Positioned(
       left: left,
@@ -71,8 +70,11 @@ class SelectionMagnifierFollower extends StatelessWidget {
         child: RawMagnifier(
           decoration: MagnifierDecoration(
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.all(Radius.circular(magnifierSize.height / 2)),
-              side: BorderSide(color: theme.borderColor, width: 1.0),
+              borderRadius: borderRadius,
+              side: BorderSide(
+                color: theme.borderColor,
+                width: selectionTheme.magnifierBorderWidth,
+              ),
             ),
             shadows: theme.shadows,
           ),

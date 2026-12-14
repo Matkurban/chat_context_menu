@@ -1,50 +1,58 @@
+import 'package:chat_context_menu/src/theme/chat_context_menu_motion_theme_data.dart';
+import 'package:chat_context_menu/src/theme/chat_context_menu_panel_theme_data.dart';
+import 'package:chat_context_menu/src/theme/chat_context_menu_reaction_theme_data.dart';
+import 'package:chat_context_menu/src/theme/chat_context_menu_selection_theme_data.dart';
+import 'package:chat_context_menu/src/theme/chat_context_menu_shell_theme_data.dart';
 import 'package:chat_context_menu/src/theme/chat_context_menu_theme_presets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-/// 企业级上下文菜单与可选择文本的亮暗自适应主题数据模型，集中管理全部颜色、字体排版、圆角、图标尺寸与间距令牌，避免组件内部硬编码不可定制样式。
+/// 企业级上下文菜单与可选择文本的亮暗自适应主题数据模型，集中管理颜色、字体排版、圆角、图标尺寸与五大分域子主题。
 ///
-/// Adaptive light and dark theme data model for `ChatContextMenu` and `ChatSelectableText`, centralizing all color, typography, corner radius, icon size, and spacing tokens with zero hardcoded widget-internal styles.
+/// Adaptive light and dark theme data model for `ChatContextMenu` and `ChatSelectableText`, centralizing color, typography, corner radius, icon size, and five domain sub-themes.
 class ChatContextMenuThemeData {
-  /// 创建自定义主题数据。
-  ///
-  /// Creates a custom [ChatContextMenuThemeData].
+  /// 创建自定义主题数据 / Creates a custom [ChatContextMenuThemeData].
   ///
   /// **参数 / Parameters:**
-  /// - [surfaceColor]: 菜单外壳与回应栏背景色 / Surface color of the menu shell and reaction bar.
-  /// - [borderColor]: 外壳边框色 / Border color of the menu shell and reaction bar.
-  /// - [dividerColor]: 列表分割线颜色 / Divider color between menu items.
+  /// - [surfaceColor]: 外壳与回应栏背景色 / Surface color of shell and reaction bar.
+  /// - [borderColor]: 外壳边框色 / Border color of shell and reaction bar.
+  /// - [dividerColor]: 分割线颜色 / Divider color between menu items.
   /// - [textColor]: 主要文字颜色 / Primary label text color.
-  /// - [secondaryTextColor]: 次要文字与快捷键提示颜色 / Secondary label and shortcut hint color.
+  /// - [secondaryTextColor]: 次要文字与快捷键颜色 / Secondary label and shortcut color.
   /// - [iconColor]: 常规图标颜色 / Default icon tint color.
   /// - [destructiveColor]: 危险操作高亮色 / Emphasis color for destructive actions.
-  /// - [disabledColor]: 禁用状态文字与图标颜色 / Dimmed color for disabled actions.
-  /// - [hoverColor]: 悬停与键盘聚焦背景色 / Background highlight for hovered or focused actions.
-  /// - [pressedColor]: 按压状态背景色 / Background highlight while an action is pressed.
-  /// - [selectedReactionBackgroundColor]: 已选中 Emoji 回应胶囊背景色 / Highlight fill for selected reactions.
+  /// - [disabledColor]: 禁用状态颜色 / Dimmed color for disabled actions.
+  /// - [hoverColor]: 悬停与聚焦背景色 / Highlight color for hovered or focused actions.
+  /// - [pressedColor]: 按压状态背景色 / Highlight color while pressed.
+  /// - [selectedReactionBackgroundColor]: 已选中回应背景色 / Highlight fill for selected reactions.
   /// - [badgeBackgroundColor]: 角标背景色 / Background color for action badges.
-  /// - [badgeTextColor]: 角标文字颜色 / Foreground text color for action badges.
+  /// - [badgeTextColor]: 角标文字颜色 / Foreground color for action badges.
   /// - [selectionColor]: 文本选区高亮色 / Selection highlight fill color.
   /// - [handleColor]: 文本选区手柄颜色 / Selection handle color.
   /// - [barrierColor]: 默认模态遮罩颜色 / Default modal barrier color.
-  /// - [borderRadius]: 默认菜单圆角 / Default border radius of the menu shell.
-  /// - [shadows]: 默认菜单阴影列表 / Default elevation shadows of the menu shell.
-  /// - [labelStyle]: 列表与横向栏操作项文字样式 / Label text style for list and bar actions.
-  /// - [shortcutStyle]: 快捷键提示文字样式 / Shortcut hint text style.
-  /// - [defaultTextStyle]: 浮层与路由默认基础文本样式 / Base text style injected via `DefaultTextStyle`.
-  /// - [gridLabelStyle]: 宫格布局操作项文字样式 / Action label style in grid layout.
+  /// - [borderRadius]: 默认菜单圆角 / Default shell border radius.
+  /// - [shadows]: 默认菜单阴影列表 / Default shell elevation shadows.
+  /// - [labelStyle]: 列表与横向栏操作项样式 / Label text style for list and bar actions.
+  /// - [shortcutStyle]: 快捷键提示样式 / Shortcut hint text style.
+  /// - [defaultTextStyle]: 浮层默认基础文本样式 / Base text style injected via `DefaultTextStyle`.
+  /// - [gridLabelStyle]: 宫格操作项文字样式 / Action label style in grid layout.
   /// - [badgeTextStyle]: 角标文字样式 / Action badge text style.
   /// - [reactionEmojiStyle]: Emoji 回应文字样式 / Reaction emoji text style.
-  /// - [tileBorderRadius]: 单个操作项悬停/按压态圆角 / Corner radius for action tile highlights.
+  /// - [tileBorderRadius]: 单个操作项圆角 / Corner radius for action tile highlights.
   /// - [badgeBorderRadius]: 角标胶囊圆角 / Corner radius for action badges.
-  /// - [reactionBarBorderRadius]: 独立悬浮回应栏外轮廓圆角 / Outer corner radius for the reaction bar.
-  /// - [reactionItemBorderRadius]: 单个表情回应项胶囊圆角 / Corner radius for each reaction pill.
-  /// - [iconSize]: 菜单操作项默认图标尺寸 / Default icon size for action tiles.
-  /// - [submenuIndicatorSize]: 二级子菜单箭头指示器尺寸 / Submenu chevron icon size.
-  /// - [moreReactionIconSize]: 回应栏 `+` 更多按钮图标尺寸 / Reaction bar `+` button icon size.
-  /// - [dividerThickness]: 菜单分割线粗细 / Divider stroke thickness.
-  /// - [borderWidth]: 菜单与回应栏默认描边宽度 / Default shell and reaction bar border width.
+  /// - [reactionBarBorderRadius]: 回应栏外轮廓圆角 / Outer corner radius for the reaction bar.
+  /// - [reactionItemBorderRadius]: 单个回应项胶囊圆角 / Corner radius for each reaction pill.
+  /// - [iconSize]: 操作项默认图标尺寸 / Default icon size for action tiles.
+  /// - [submenuIndicatorSize]: 二级子菜单箭头尺寸 / Submenu chevron icon size.
+  /// - [moreReactionIconSize]: 回应栏 `+` 按钮图标尺寸 / Reaction bar `+` button icon size.
+  /// - [dividerThickness]: 分割线粗细 / Divider stroke thickness.
+  /// - [borderWidth]: 默认描边宽度 / Default shell and reaction bar border width.
   /// - [reactionBarSpacing]: 回应栏与菜单主体间距 / Vertical gap between reaction bar and menu shell.
+  /// - [shellTheme]: 外壳几何与布局留白子主题 / Shell geometry and viewport spacing sub-theme.
+  /// - [panelTheme]: 操作面板与三态操作项子主题 / Panel and action tile layout sub-theme.
+  /// - [reactionTheme]: 快速回应栏与单胶囊项子主题 / Reaction bar and item sub-theme.
+  /// - [motionTheme]: 二级菜单与过渡动效子主题 / Submenu and transition motion sub-theme.
+  /// - [selectionTheme]: 可选择文本手柄与放大镜子主题 / Selection handles and magnifier sub-theme.
   const ChatContextMenuThemeData({
     required this.surfaceColor,
     required this.borderColor,
@@ -99,27 +107,26 @@ class ChatContextMenuThemeData {
     this.dividerThickness = 0.75,
     this.borderWidth = 0.75,
     this.reactionBarSpacing = 8.0,
+    this.shellTheme = const ChatContextMenuShellThemeData(),
+    this.panelTheme = const ChatContextMenuPanelThemeData(),
+    this.reactionTheme = const ChatContextMenuReactionThemeData(),
+    this.motionTheme = const ChatContextMenuMotionThemeData(),
+    this.selectionTheme = const ChatContextMenuSelectionThemeData(),
   });
 
-  /// 创建内置高颜值浅色主题。
-  ///
-  /// Creates the built-in light theme preset.
+  /// 创建内置浅色主题 / Creates the built-in light theme preset.
   ///
   /// **返回值 / Returns:**
   /// - 浅色模式 [ChatContextMenuThemeData] / Light-mode [ChatContextMenuThemeData].
   factory ChatContextMenuThemeData.light() => ChatContextMenuThemePresets.light;
 
-  /// 创建内置高颜值深色主题。
-  ///
-  /// Creates the built-in dark theme preset.
+  /// 创建内置深色主题 / Creates the built-in dark theme preset.
   ///
   /// **返回值 / Returns:**
   /// - 深色模式 [ChatContextMenuThemeData] / Dark-mode [ChatContextMenuThemeData].
   factory ChatContextMenuThemeData.dark() => ChatContextMenuThemePresets.dark;
 
-  /// 根据系统亮度自动选择内置浅色或深色主题。
-  ///
-  /// Returns the matching built-in light or dark theme for [brightness].
+  /// 根据亮度自动选择内置主题 / Returns the matching built-in theme for [brightness].
   ///
   /// **参数 / Parameters:**
   /// - [brightness]: 当前平台或应用亮度 / Platform or application [Brightness].
@@ -132,10 +139,10 @@ class ChatContextMenuThemeData {
         : ChatContextMenuThemePresets.light;
   }
 
-  /// 菜单外壳与回应栏背景色 / Surface color of the menu shell and reaction bar.
+  /// 菜单外壳与回应栏背景色 / Surface color of shell and reaction bar.
   final Color surfaceColor;
 
-  /// 外壳边框色 / Border color of the menu shell and reaction bar.
+  /// 外壳边框色 / Border color of shell and reaction bar.
   final Color borderColor;
 
   /// 列表分割线颜色 / Divider color between menu items.
@@ -156,25 +163,25 @@ class ChatContextMenuThemeData {
   /// 禁用状态文字与图标颜色 / Dimmed color for disabled actions.
   final Color disabledColor;
 
-  /// 悬停与键盘聚焦背景色 / Background highlight for hovered or focused actions.
+  /// 悬停与键盘聚焦背景色 / Highlight fill for hovered or focused actions.
   final Color hoverColor;
 
-  /// 按压状态背景色 / Background highlight while an action is pressed.
+  /// 按压状态背景色 / Highlight fill while pressed.
   final Color pressedColor;
 
-  /// 已选中的 Emoji 回应胶囊背景色 / Highlight fill color for selected reactions.
+  /// 已选中回应胶囊背景色 / Highlight fill for selected reactions.
   final Color selectedReactionBackgroundColor;
 
   /// 角标背景色 / Background color for action badges.
   final Color badgeBackgroundColor;
 
-  /// 角标文字颜色 / Foreground text color for action badges.
+  /// 角标文字颜色 / Foreground color for action badges.
   final Color badgeTextColor;
 
-  /// 文本选区高亮色 / Selection highlight fill color for selectable text.
+  /// 文本选区高亮色 / Selection highlight fill color.
   final Color selectionColor;
 
-  /// 文本选区手柄颜色 / Selection handle color for selectable text.
+  /// 文本选区手柄颜色 / Selection handle color.
   final Color handleColor;
 
   /// 默认模态遮罩颜色 / Default modal barrier color.
@@ -186,16 +193,16 @@ class ChatContextMenuThemeData {
   /// 默认菜单阴影列表 / Default elevation shadows of the menu shell.
   final List<BoxShadow> shadows;
 
-  /// 默认操作项文字样式（列表与横向栏） / Default text style for list and bar action labels.
+  /// 默认操作项文字样式 / Default label style for list and bar actions.
   final TextStyle labelStyle;
 
-  /// 默认快捷键提示文字样式 / Default text style for shortcut hints.
+  /// 默认快捷键提示样式 / Default text style for shortcut hints.
   final TextStyle shortcutStyle;
 
-  /// 菜单路由与浮层的默认基础文本样式（用于 `DefaultTextStyle` 隔离） / Base text style injected into menu routes and overlays via `DefaultTextStyle`.
+  /// 浮层默认基础文本样式 / Base text style injected via `DefaultTextStyle`.
   final TextStyle defaultTextStyle;
 
-  /// 宫格布局操作项文案样式 / Text style for action labels in grid layout.
+  /// 宫格操作项文案样式 / Text style for action labels in grid layout.
   final TextStyle gridLabelStyle;
 
   /// 操作项角标文字样式 / Text style for action badge text.
@@ -204,83 +211,65 @@ class ChatContextMenuThemeData {
   /// Emoji 快速回应项文字样式 / Text style for emoji glyphs in the reaction bar.
   final TextStyle reactionEmojiStyle;
 
-  /// 单个操作项悬停/按压态圆角 / Corner radius for action tile hover/pressed highlights.
+  /// 单个操作项高亮圆角 / Corner radius for action tile highlights.
   final BorderRadius tileBorderRadius;
 
   /// 角标胶囊圆角 / Corner radius for action badge pills.
   final BorderRadius badgeBorderRadius;
 
-  /// 独立悬浮回应栏外轮廓圆角 / Outer corner radius for the floating reaction bar pill.
+  /// 独立悬浮回应栏圆角 / Outer corner radius for the floating reaction bar.
   final BorderRadius reactionBarBorderRadius;
 
-  /// 单个表情回应项的胶囊圆角 / Corner radius for each reaction item pill.
+  /// 单个回应项胶囊圆角 / Corner radius for each reaction item pill.
   final BorderRadius reactionItemBorderRadius;
 
   /// 菜单操作项默认图标尺寸 / Default icon size for action tiles.
   final double iconSize;
 
-  /// 二级子菜单箭头指示器尺寸 / Icon size for submenu chevron indicators.
+  /// 二级子菜单箭头尺寸 / Icon size for submenu chevron indicators.
   final double submenuIndicatorSize;
 
-  /// 回应栏 `+` 更多按钮图标尺寸 / Icon size for the reaction bar `+` overflow button.
+  /// 回应栏 `+` 按钮图标尺寸 / Icon size for the reaction bar `+` button.
   final double moreReactionIconSize;
 
   /// 菜单分割线粗细 / Thickness of panel dividers.
   final double dividerThickness;
 
-  /// 菜单与回应栏默认描边宽度 / Default outline stroke width for shells and reaction bars.
+  /// 默认描边宽度 / Default outline stroke width for shells and reaction bars.
   final double borderWidth;
 
-  /// 独立悬浮回应栏与菜单主体外壳之间的默认间距 / Default vertical gap between the floating reaction bar and menu shell.
+  /// 回应栏与菜单主体默认间距 / Default vertical gap between reaction bar and menu shell.
   final double reactionBarSpacing;
 
-  /// 解析并补齐颜色与无下划线兜底的浮层默认基础文本样式。
-  ///
-  /// Resolves [defaultTextStyle] with [textColor] fallback and `TextDecoration.none` safeguard.
+  /// 外壳几何与布局留白子主题 / Shell geometry and viewport spacing sub-theme.
+  final ChatContextMenuShellThemeData shellTheme;
+
+  /// 操作面板与三态操作项子主题 / Panel and action tile layout sub-theme.
+  final ChatContextMenuPanelThemeData panelTheme;
+
+  /// 快速回应栏与单胶囊项子主题 / Reaction bar and item sub-theme.
+  final ChatContextMenuReactionThemeData reactionTheme;
+
+  /// 二级菜单与过渡动效子主题 / Submenu and transition motion sub-theme.
+  final ChatContextMenuMotionThemeData motionTheme;
+
+  /// 可选择文本手柄与放大镜子主题 / Selection handles and magnifier sub-theme.
+  final ChatContextMenuSelectionThemeData selectionTheme;
+
+  /// 解析并补齐颜色与无下划线兜底的浮层默认基础文本样式 / Resolves [defaultTextStyle] with [textColor] and `TextDecoration.none`.
   TextStyle get resolvedDefaultTextStyle => defaultTextStyle.copyWith(
     color: defaultTextStyle.color ?? textColor,
     decoration: defaultTextStyle.decoration ?? TextDecoration.none,
   );
 
-  /// 复制并覆盖部分字段生成新的主题数据。
-  ///
-  /// Returns a copy of this theme data with the specified fields replaced.
+  /// 复制并覆盖部分字段生成新的主题数据 / Returns a copy with the specified fields replaced.
   ///
   /// **参数 / Parameters:**
-  /// - [surfaceColor]: 覆盖外壳与回应栏背景色 / Overrides surface color.
-  /// - [borderColor]: 覆盖外壳边框色 / Overrides border color.
-  /// - [dividerColor]: 覆盖分割线颜色 / Overrides divider color.
-  /// - [textColor]: 覆盖主要文字颜色 / Overrides primary text color.
-  /// - [secondaryTextColor]: 覆盖次要文字颜色 / Overrides secondary text color.
-  /// - [iconColor]: 覆盖图标颜色 / Overrides icon tint color.
-  /// - [destructiveColor]: 覆盖危险操作高亮色 / Overrides destructive emphasis color.
-  /// - [disabledColor]: 覆盖禁用状态颜色 / Overrides disabled color.
-  /// - [hoverColor]: 覆盖悬停背景色 / Overrides hover background color.
-  /// - [pressedColor]: 覆盖按压背景色 / Overrides pressed background color.
-  /// - [selectedReactionBackgroundColor]: 覆盖已选中回应背景色 / Overrides selected reaction fill.
-  /// - [badgeBackgroundColor]: 覆盖角标背景色 / Overrides badge background color.
-  /// - [badgeTextColor]: 覆盖角标文字颜色 / Overrides badge text color.
-  /// - [selectionColor]: 覆盖选区高亮色 / Overrides selection highlight color.
-  /// - [handleColor]: 覆盖选区手柄颜色 / Overrides selection handle color.
-  /// - [barrierColor]: 覆盖默认遮罩颜色 / Overrides default barrier color.
-  /// - [borderRadius]: 覆盖菜单圆角 / Overrides menu border radius.
-  /// - [shadows]: 覆盖菜单阴影列表 / Overrides menu shadows.
-  /// - [labelStyle]: 覆盖操作项文字样式 / Overrides action label style.
-  /// - [shortcutStyle]: 覆盖快捷键文字样式 / Overrides shortcut label style.
-  /// - [defaultTextStyle]: 覆盖浮层默认文本样式 / Overrides default overlay text style.
-  /// - [gridLabelStyle]: 覆盖宫格文字样式 / Overrides grid label style.
-  /// - [badgeTextStyle]: 覆盖角标文字样式 / Overrides badge text style.
-  /// - [reactionEmojiStyle]: 覆盖表情回应文字样式 / Overrides reaction emoji style.
-  /// - [tileBorderRadius]: 覆盖操作项圆角 / Overrides action tile border radius.
-  /// - [badgeBorderRadius]: 覆盖角标圆角 / Overrides badge border radius.
-  /// - [reactionBarBorderRadius]: 覆盖回应栏圆角 / Overrides reaction bar border radius.
-  /// - [reactionItemBorderRadius]: 覆盖回应项圆角 / Overrides reaction item border radius.
-  /// - [iconSize]: 覆盖操作项图标尺寸 / Overrides action icon size.
-  /// - [submenuIndicatorSize]: 覆盖子菜单箭头尺寸 / Overrides submenu indicator size.
-  /// - [moreReactionIconSize]: 覆盖更多回应按钮图标尺寸 / Overrides more-reaction icon size.
-  /// - [dividerThickness]: 覆盖分割线粗细 / Overrides divider thickness.
-  /// - [borderWidth]: 覆盖描边宽度 / Overrides border width.
-  /// - [reactionBarSpacing]: 覆盖回应栏间距 / Overrides reaction bar spacing.
+  /// - [surfaceColor], [borderColor], [dividerColor], [textColor], [secondaryTextColor], [iconColor], [destructiveColor], [disabledColor], [hoverColor], [pressedColor], [selectedReactionBackgroundColor], [badgeBackgroundColor], [badgeTextColor], [selectionColor], [handleColor], [barrierColor]: 颜色令牌覆盖 / Color token overrides.
+  /// - [borderRadius], [shadows], [tileBorderRadius], [badgeBorderRadius], [reactionBarBorderRadius], [reactionItemBorderRadius]: 圆角与投影覆盖 / Radius and shadow overrides.
+  /// - [labelStyle], [shortcutStyle], [defaultTextStyle], [gridLabelStyle], [badgeTextStyle], [reactionEmojiStyle]: 文本样式覆盖 / Typography overrides.
+  /// - [iconSize], [submenuIndicatorSize], [moreReactionIconSize], [dividerThickness], [borderWidth], [reactionBarSpacing]: 尺寸与间距覆盖 / Icon, divider, border, and spacing overrides.
+  /// - [shellTheme], [panelTheme], [reactionTheme], [motionTheme], [selectionTheme]: 五大分域子主题覆盖 / Domain sub-theme overrides.
   ///
   /// **返回值 / Returns:**
   /// - 新的 [ChatContextMenuThemeData] 实例 / A new [ChatContextMenuThemeData] instance.
@@ -319,6 +308,11 @@ class ChatContextMenuThemeData {
     double? dividerThickness,
     double? borderWidth,
     double? reactionBarSpacing,
+    ChatContextMenuShellThemeData? shellTheme,
+    ChatContextMenuPanelThemeData? panelTheme,
+    ChatContextMenuReactionThemeData? reactionTheme,
+    ChatContextMenuMotionThemeData? motionTheme,
+    ChatContextMenuSelectionThemeData? selectionTheme,
   }) {
     return ChatContextMenuThemeData(
       surfaceColor: surfaceColor ?? this.surfaceColor,
@@ -356,6 +350,11 @@ class ChatContextMenuThemeData {
       dividerThickness: dividerThickness ?? this.dividerThickness,
       borderWidth: borderWidth ?? this.borderWidth,
       reactionBarSpacing: reactionBarSpacing ?? this.reactionBarSpacing,
+      shellTheme: shellTheme ?? this.shellTheme,
+      panelTheme: panelTheme ?? this.panelTheme,
+      reactionTheme: reactionTheme ?? this.reactionTheme,
+      motionTheme: motionTheme ?? this.motionTheme,
+      selectionTheme: selectionTheme ?? this.selectionTheme,
     );
   }
 
@@ -396,7 +395,12 @@ class ChatContextMenuThemeData {
         other.moreReactionIconSize == moreReactionIconSize &&
         other.dividerThickness == dividerThickness &&
         other.borderWidth == borderWidth &&
-        other.reactionBarSpacing == reactionBarSpacing;
+        other.reactionBarSpacing == reactionBarSpacing &&
+        other.shellTheme == shellTheme &&
+        other.panelTheme == panelTheme &&
+        other.reactionTheme == reactionTheme &&
+        other.motionTheme == motionTheme &&
+        other.selectionTheme == selectionTheme;
   }
 
   @override
@@ -435,5 +439,10 @@ class ChatContextMenuThemeData {
     dividerThickness,
     borderWidth,
     reactionBarSpacing,
+    shellTheme,
+    panelTheme,
+    reactionTheme,
+    motionTheme,
+    selectionTheme,
   ]);
 }

@@ -152,6 +152,7 @@ abstract final class MenuPositionCalculator {
       scaleAlignment: alignment,
       anchorCenter: center,
       maxHeight: constrainedChildHeight < menuSize.height ? constrainedChildHeight : null,
+      overlaySize: overlaySize,
     );
   }
 
@@ -272,6 +273,7 @@ abstract final class MenuPositionCalculator {
       horizontalArrow: arrowDirection,
       scaleAlignment: alignment,
       anchorCenter: center,
+      overlaySize: overlaySize,
     );
   }
 

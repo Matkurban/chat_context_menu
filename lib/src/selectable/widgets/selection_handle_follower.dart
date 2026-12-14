@@ -16,6 +16,9 @@ class SelectionHandleFollower extends StatelessWidget {
   /// - [lineHeight]: 文本行高 / Text line height.
   /// - [handleSize]: 手柄宽度 / Handle width in logical pixels.
   /// - [handleColor]: 手柄填充色 / Handle color.
+  /// - [touchPadding]: 手柄四周扩展触摸热区内边距 / Extra padding expanding the touch hit area around the handle.
+  /// - [strokeWidth]: 手柄竖线描边宽度 / Vertical stem width of the selection handle.
+  /// - [radiusRatio]: 手柄圆头半径与宽度之比 / Circular cap radius ratio relative to handle width.
   /// - [isBase]: 是否为起点手柄 / Whether this is the base (start) handle.
   /// - [onDragStart]: 开始拖拽手柄时的回调 / Callback invoked when dragging starts.
   /// - [onDragUpdate]: 拖拽手柄移动时的全局坐标回调 / Callback invoked with the global position during dragging.
@@ -27,59 +30,50 @@ class SelectionHandleFollower extends StatelessWidget {
     required this.lineHeight,
     required this.handleSize,
     required this.handleColor,
+    this.touchPadding = 8.0,
+    this.strokeWidth = 2.5,
+    this.radiusRatio = 1 / 3,
     required this.isBase,
     required this.onDragStart,
     required this.onDragUpdate,
     required this.onDragEnd,
   });
 
-  /// 文本图层链接。
-  ///
-  /// Layer link attached to the active text.
+  /// 文本图层链接 / Layer link attached to the active text.
   final LayerLink layerLink;
 
-  /// 光标局部偏移。
-  ///
-  /// Local caret offset.
+  /// 光标局部偏移 / Local caret offset.
   final Offset caretOffset;
 
-  /// 文本行高。
-  ///
-  /// Text line height.
+  /// 文本行高 / Text line height.
   final double lineHeight;
 
-  /// 手柄宽度。
-  ///
-  /// Handle width.
+  /// 手柄宽度 / Handle width.
   final double handleSize;
 
-  /// 手柄颜色。
-  ///
-  /// Handle color.
+  /// 手柄颜色 / Handle color.
   final Color handleColor;
 
-  /// 是否为起点手柄。
-  ///
-  /// Whether this is the base handle.
+  /// 扩大移动端手指触摸命中区域的四周内边距 / Extra padding expanding the touch hit area around the handle.
+  final double touchPadding;
+
+  /// 手柄竖线宽度 / Vertical stem stroke width.
+  final double strokeWidth;
+
+  /// 手柄圆头半径与宽度之比 / Circular cap radius ratio relative to handle width.
+  final double radiusRatio;
+
+  /// 是否为起点手柄 / Whether this is the base handle.
   final bool isBase;
 
-  /// 开始拖拽回调。
-  ///
-  /// Drag start callback.
+  /// 开始拖拽回调 / Drag start callback.
   final VoidCallback onDragStart;
 
-  /// 拖拽更新回调。
-  ///
-  /// Drag update callback with global pointer position.
+  /// 拖拽更新回调 / Drag update callback with global pointer position.
   final ValueChanged<Offset> onDragUpdate;
 
-  /// 拖拽结束回调。
-  ///
-  /// Drag end/cancel callback.
+  /// 拖拽结束回调 / Drag end/cancel callback.
   final VoidCallback onDragEnd;
-
-  /// 扩大移动端手指触摸命中区域的四周内边距 / Extra padding expanding the touch hit area around the handle.
-  static const double _touchPadding = 8.0;
 
   @override
   Widget build(BuildContext context) {
@@ -89,7 +83,7 @@ class SelectionHandleFollower extends StatelessWidget {
     return CompositedTransformFollower(
       link: layerLink,
       showWhenUnlinked: false,
-      offset: Offset(handleX - _touchPadding, handleY - _touchPadding),
+      offset: Offset(handleX - touchPadding, handleY - touchPadding),
       child: Align(
         alignment: Alignment.topLeft,
         widthFactor: 1.0,
@@ -103,11 +97,13 @@ class SelectionHandleFollower extends StatelessWidget {
             onPanEnd: (_) => onDragEnd(),
             onPanCancel: onDragEnd,
             child: Padding(
-              padding: const EdgeInsets.all(_touchPadding),
+              padding: EdgeInsets.all(touchPadding),
               child: SelectionHandleWidget(
                 color: handleColor,
                 size: handleSize,
                 lineHeight: lineHeight,
+                strokeWidth: strokeWidth,
+                radiusRatio: radiusRatio,
                 isBase: isBase,
               ),
             ),

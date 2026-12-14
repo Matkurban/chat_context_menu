@@ -1,0 +1,250 @@
+import 'package:flutter/widgets.dart';
+
+/// 操作面板与三态操作项的全部默认尺寸、内边距、间距与文案子主题。
+///
+/// Sub-theme defining default layout dimensions, paddings, spacings, and labels for menu panels and action tiles.
+class ChatContextMenuPanelThemeData {
+  /// 创建操作面板子主题数据。
+  ///
+  /// Creates a [ChatContextMenuPanelThemeData].
+  ///
+  /// **参数 / Parameters:**
+  /// - [gridCrossAxisCount]: 宫格默认列数 / Default number of grid columns.
+  /// - [gridItemWidth]: 宫格单项默认宽度 / Default logical width of each grid cell.
+  /// - [listMinWidth]: 纵向列表最小宽度 / Minimum logical width of vertical list layout.
+  /// - [listMaxWidth]: 纵向列表最大宽度 / Maximum logical width of vertical list layout.
+  /// - [backLabel]: 二级子菜单返回按钮默认前缀文案 / Default prefix label for submenu back navigation.
+  /// - [gridTilePadding]: 宫格操作项内边距 / Inner padding of grid action tiles.
+  /// - [gridIconLabelSpacing]: 宫格图标与文字垂直间距 / Vertical gap between icon and label in grid tiles.
+  /// - [gridBadgeOffset]: 宫格角标偏移（对应 `Positioned(right: dx, top: dy)`） / Grid badge position offset (`right: dx, top: dy`).
+  /// - [gridBadgePadding]: 宫格角标内边距 / Inner padding of grid badges.
+  /// - [horizontalTilePadding]: 横向工具栏操作项内边距 / Inner padding of horizontal bar tiles.
+  /// - [horizontalIconLabelSpacing]: 横向栏图标与文字间距 / Gap between icon and label in horizontal bar tiles.
+  /// - [horizontalSubmenuIndicatorSpacing]: 横向栏子菜单箭头间距 / Gap before submenu chevron in horizontal bar tiles.
+  /// - [horizontalDividerHeight]: 横向栏分割线高度 / Height of vertical dividers in horizontal bar layout.
+  /// - [horizontalDividerMargin]: 横向栏分割线外边距 / Margin around dividers in horizontal bar layout.
+  /// - [verticalTilePadding]: 纵向列表操作项内边距 / Inner padding of vertical list tiles.
+  /// - [verticalIconLabelSpacing]: 纵向列表图标与文字间距 / Gap between icon and label in vertical list tiles.
+  /// - [verticalBadgeSpacing]: 纵向列表角标前间距 / Leading gap before badges in vertical list tiles.
+  /// - [verticalBadgePadding]: 纵向列表角标内边距 / Inner padding of vertical list badges.
+  /// - [verticalShortcutSpacing]: 纵向列表快捷键提示前间距 / Leading gap before shortcut hints in vertical list tiles.
+  /// - [verticalSubmenuIndicatorSpacing]: 纵向列表子菜单箭头前间距 / Leading gap before submenu chevrons in vertical list tiles.
+  /// - [verticalDividerMargin]: 纵向列表分割线外边距 / Margin around horizontal dividers in vertical list layout.
+  const ChatContextMenuPanelThemeData({
+    this.gridCrossAxisCount = 4,
+    this.gridItemWidth = 64.0,
+    this.listMinWidth = 184.0,
+    this.listMaxWidth = 260.0,
+    this.backLabel = 'Back',
+    this.gridTilePadding = const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+    this.gridIconLabelSpacing = 5.0,
+    this.gridBadgeOffset = const Offset(-10, -6),
+    this.gridBadgePadding = const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+    this.horizontalTilePadding = const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+    this.horizontalIconLabelSpacing = 5.0,
+    this.horizontalSubmenuIndicatorSpacing = 4.0,
+    this.horizontalDividerHeight = 16.0,
+    this.horizontalDividerMargin = const EdgeInsets.symmetric(horizontal: 2),
+    this.verticalTilePadding = const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+    this.verticalIconLabelSpacing = 10.0,
+    this.verticalBadgeSpacing = 8.0,
+    this.verticalBadgePadding = const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+    this.verticalShortcutSpacing = 12.0,
+    this.verticalSubmenuIndicatorSpacing = 8.0,
+    this.verticalDividerMargin = const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+  });
+
+  /// 宫格默认列数 / Default number of columns in grid layout.
+  final int gridCrossAxisCount;
+
+  /// 宫格单项默认宽度 / Default width of each grid item.
+  final double gridItemWidth;
+
+  /// 纵向列表最小宽度 / Minimum width of vertical list layout.
+  final double listMinWidth;
+
+  /// 纵向列表最大宽度 / Maximum width of vertical list layout.
+  final double listMaxWidth;
+
+  /// 二级子菜单返回按钮默认前缀文案 / Default back button label in nested submenus.
+  final String backLabel;
+
+  /// 宫格操作项内边距 / Inner padding for grid action tiles.
+  final EdgeInsets gridTilePadding;
+
+  /// 宫格图标与文字垂直间距 / Vertical gap between icon and label in grid tiles.
+  final double gridIconLabelSpacing;
+
+  /// 宫格角标偏移 / Badge offset in grid tiles (`right: dx, top: dy`).
+  final Offset gridBadgeOffset;
+
+  /// 宫格角标内边距 / Inner padding for badges in grid tiles.
+  final EdgeInsets gridBadgePadding;
+
+  /// 横向工具栏操作项内边距 / Inner padding for horizontal bar tiles.
+  final EdgeInsets horizontalTilePadding;
+
+  /// 横向栏图标与文字间距 / Gap between icon and label in horizontal bar tiles.
+  final double horizontalIconLabelSpacing;
+
+  /// 横向栏子菜单指示器间距 / Gap before submenu chevron in horizontal bar tiles.
+  final double horizontalSubmenuIndicatorSpacing;
+
+  /// 横向栏分割线高度 / Height of dividers in horizontal bar layout.
+  final double horizontalDividerHeight;
+
+  /// 横向栏分割线外边距 / Margin around dividers in horizontal bar layout.
+  final EdgeInsets horizontalDividerMargin;
+
+  /// 纵向列表操作项内边距 / Inner padding for vertical list tiles.
+  final EdgeInsets verticalTilePadding;
+
+  /// 纵向列表图标与文字间距 / Gap between icon and label in vertical list tiles.
+  final double verticalIconLabelSpacing;
+
+  /// 纵向列表角标前间距 / Leading gap before badges in vertical list tiles.
+  final double verticalBadgeSpacing;
+
+  /// 纵向列表角标内边距 / Inner padding for badges in vertical list tiles.
+  final EdgeInsets verticalBadgePadding;
+
+  /// 纵向列表快捷键提示前间距 / Leading gap before shortcut hints in vertical list tiles.
+  final double verticalShortcutSpacing;
+
+  /// 纵向列表子菜单指示器前间距 / Leading gap before submenu chevrons in vertical list tiles.
+  final double verticalSubmenuIndicatorSpacing;
+
+  /// 纵向列表分割线外边距 / Margin around dividers in vertical list layout.
+  final EdgeInsets verticalDividerMargin;
+
+  /// 复制并覆盖部分字段生成新的操作面板子主题。
+  ///
+  /// Returns a copy of this panel theme with the specified fields replaced.
+  ///
+  /// **参数 / Parameters:**
+  /// - [gridCrossAxisCount]: 覆盖宫格列数 / Overrides [gridCrossAxisCount].
+  /// - [gridItemWidth]: 覆盖宫格项宽 / Overrides [gridItemWidth].
+  /// - [listMinWidth]: 覆盖列表最小宽度 / Overrides [listMinWidth].
+  /// - [listMaxWidth]: 覆盖列表最大宽度 / Overrides [listMaxWidth].
+  /// - [backLabel]: 覆盖返回按钮前缀文案 / Overrides [backLabel].
+  /// - [gridTilePadding]: 覆盖宫格项内边距 / Overrides [gridTilePadding].
+  /// - [gridIconLabelSpacing]: 覆盖宫格图文间距 / Overrides [gridIconLabelSpacing].
+  /// - [gridBadgeOffset]: 覆盖宫格角标偏移 / Overrides [gridBadgeOffset].
+  /// - [gridBadgePadding]: 覆盖宫格角标内边距 / Overrides [gridBadgePadding].
+  /// - [horizontalTilePadding]: 覆盖横向项内边距 / Overrides [horizontalTilePadding].
+  /// - [horizontalIconLabelSpacing]: 覆盖横向图文间距 / Overrides [horizontalIconLabelSpacing].
+  /// - [horizontalSubmenuIndicatorSpacing]: 覆盖横向子菜单箭头间距 / Overrides [horizontalSubmenuIndicatorSpacing].
+  /// - [horizontalDividerHeight]: 覆盖横向分割线高度 / Overrides [horizontalDividerHeight].
+  /// - [horizontalDividerMargin]: 覆盖横向分割线边距 / Overrides [horizontalDividerMargin].
+  /// - [verticalTilePadding]: 覆盖纵向项内边距 / Overrides [verticalTilePadding].
+  /// - [verticalIconLabelSpacing]: 覆盖纵向图文间距 / Overrides [verticalIconLabelSpacing].
+  /// - [verticalBadgeSpacing]: 覆盖纵向角标间距 / Overrides [verticalBadgeSpacing].
+  /// - [verticalBadgePadding]: 覆盖纵向角标内边距 / Overrides [verticalBadgePadding].
+  /// - [verticalShortcutSpacing]: 覆盖快捷键间距 / Overrides [verticalShortcutSpacing].
+  /// - [verticalSubmenuIndicatorSpacing]: 覆盖纵向子菜单箭头间距 / Overrides [verticalSubmenuIndicatorSpacing].
+  /// - [verticalDividerMargin]: 覆盖纵向分割线边距 / Overrides [verticalDividerMargin].
+  ///
+  /// **返回值 / Returns:**
+  /// - 新的 [ChatContextMenuPanelThemeData] 实例 / A new [ChatContextMenuPanelThemeData] instance.
+  ChatContextMenuPanelThemeData copyWith({
+    int? gridCrossAxisCount,
+    double? gridItemWidth,
+    double? listMinWidth,
+    double? listMaxWidth,
+    String? backLabel,
+    EdgeInsets? gridTilePadding,
+    double? gridIconLabelSpacing,
+    Offset? gridBadgeOffset,
+    EdgeInsets? gridBadgePadding,
+    EdgeInsets? horizontalTilePadding,
+    double? horizontalIconLabelSpacing,
+    double? horizontalSubmenuIndicatorSpacing,
+    double? horizontalDividerHeight,
+    EdgeInsets? horizontalDividerMargin,
+    EdgeInsets? verticalTilePadding,
+    double? verticalIconLabelSpacing,
+    double? verticalBadgeSpacing,
+    EdgeInsets? verticalBadgePadding,
+    double? verticalShortcutSpacing,
+    double? verticalSubmenuIndicatorSpacing,
+    EdgeInsets? verticalDividerMargin,
+  }) {
+    return ChatContextMenuPanelThemeData(
+      gridCrossAxisCount: gridCrossAxisCount ?? this.gridCrossAxisCount,
+      gridItemWidth: gridItemWidth ?? this.gridItemWidth,
+      listMinWidth: listMinWidth ?? this.listMinWidth,
+      listMaxWidth: listMaxWidth ?? this.listMaxWidth,
+      backLabel: backLabel ?? this.backLabel,
+      gridTilePadding: gridTilePadding ?? this.gridTilePadding,
+      gridIconLabelSpacing: gridIconLabelSpacing ?? this.gridIconLabelSpacing,
+      gridBadgeOffset: gridBadgeOffset ?? this.gridBadgeOffset,
+      gridBadgePadding: gridBadgePadding ?? this.gridBadgePadding,
+      horizontalTilePadding: horizontalTilePadding ?? this.horizontalTilePadding,
+      horizontalIconLabelSpacing: horizontalIconLabelSpacing ?? this.horizontalIconLabelSpacing,
+      horizontalSubmenuIndicatorSpacing:
+          horizontalSubmenuIndicatorSpacing ?? this.horizontalSubmenuIndicatorSpacing,
+      horizontalDividerHeight: horizontalDividerHeight ?? this.horizontalDividerHeight,
+      horizontalDividerMargin: horizontalDividerMargin ?? this.horizontalDividerMargin,
+      verticalTilePadding: verticalTilePadding ?? this.verticalTilePadding,
+      verticalIconLabelSpacing: verticalIconLabelSpacing ?? this.verticalIconLabelSpacing,
+      verticalBadgeSpacing: verticalBadgeSpacing ?? this.verticalBadgeSpacing,
+      verticalBadgePadding: verticalBadgePadding ?? this.verticalBadgePadding,
+      verticalShortcutSpacing: verticalShortcutSpacing ?? this.verticalShortcutSpacing,
+      verticalSubmenuIndicatorSpacing:
+          verticalSubmenuIndicatorSpacing ?? this.verticalSubmenuIndicatorSpacing,
+      verticalDividerMargin: verticalDividerMargin ?? this.verticalDividerMargin,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is ChatContextMenuPanelThemeData &&
+        other.gridCrossAxisCount == gridCrossAxisCount &&
+        other.gridItemWidth == gridItemWidth &&
+        other.listMinWidth == listMinWidth &&
+        other.listMaxWidth == listMaxWidth &&
+        other.backLabel == backLabel &&
+        other.gridTilePadding == gridTilePadding &&
+        other.gridIconLabelSpacing == gridIconLabelSpacing &&
+        other.gridBadgeOffset == gridBadgeOffset &&
+        other.gridBadgePadding == gridBadgePadding &&
+        other.horizontalTilePadding == horizontalTilePadding &&
+        other.horizontalIconLabelSpacing == horizontalIconLabelSpacing &&
+        other.horizontalSubmenuIndicatorSpacing == horizontalSubmenuIndicatorSpacing &&
+        other.horizontalDividerHeight == horizontalDividerHeight &&
+        other.horizontalDividerMargin == horizontalDividerMargin &&
+        other.verticalTilePadding == verticalTilePadding &&
+        other.verticalIconLabelSpacing == verticalIconLabelSpacing &&
+        other.verticalBadgeSpacing == verticalBadgeSpacing &&
+        other.verticalBadgePadding == verticalBadgePadding &&
+        other.verticalShortcutSpacing == verticalShortcutSpacing &&
+        other.verticalSubmenuIndicatorSpacing == verticalSubmenuIndicatorSpacing &&
+        other.verticalDividerMargin == verticalDividerMargin;
+  }
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    gridCrossAxisCount,
+    gridItemWidth,
+    listMinWidth,
+    listMaxWidth,
+    backLabel,
+    gridTilePadding,
+    gridIconLabelSpacing,
+    gridBadgeOffset,
+    gridBadgePadding,
+    horizontalTilePadding,
+    horizontalIconLabelSpacing,
+    horizontalSubmenuIndicatorSpacing,
+    horizontalDividerHeight,
+    horizontalDividerMargin,
+    verticalTilePadding,
+    verticalIconLabelSpacing,
+    verticalBadgeSpacing,
+    verticalBadgePadding,
+    verticalShortcutSpacing,
+    verticalSubmenuIndicatorSpacing,
+    verticalDividerMargin,
+  ]);
+}

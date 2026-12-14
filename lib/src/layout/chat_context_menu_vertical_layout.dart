@@ -6,9 +6,9 @@ import 'package:chat_context_menu/src/route/sheet_scale_alignment_resolver.dart'
 import 'package:chat_context_menu/src/widgets/chat_context_menu_sheet_transition.dart';
 import 'package:flutter/widgets.dart';
 
-/// 纵向弹出菜单的动态测量与安全定位布局容器。
+/// 纵向弹出菜单的动态测量与近边钉固安全定位布局容器。
 ///
-/// Dynamic measurement and viewport-safe vertical positioning container for route-based context menus.
+/// Dynamic measurement and near-edge-pinned viewport-safe vertical positioning container for route-based context menus.
 class ChatContextMenuVerticalLayout extends StatefulWidget {
   /// 创建一个纵向菜单布局容器。
   ///
@@ -19,7 +19,7 @@ class ChatContextMenuVerticalLayout extends StatefulWidget {
   /// - [widgetRect]: 锚点组件在目标 Overlay 坐标系中的矩形 / Anchor rect in the target overlay coordinate space.
   /// - [pointerRect]: 可选的指针点击矩形（Overlay 坐标系） / Optional pointer rect in overlay coordinates.
   /// - [positionMode]: 菜单定位模式 / Menu positioning mode.
-  /// - [childBuilder]: 依据计算出的角标偏移与方向构建菜单外壳的回调 / Builder receiving resolved arrow offset and vertical direction.
+  /// - [childBuilder]: 依据计算出的角标偏移、方向、参考边与形变对齐基准构建菜单外壳的回调 / Builder receiving resolved arrow offset, direction, trailing-edge flag, and morph alignment.
   /// - [padding]: 菜单内容内边距 / Menu inner padding.
   /// - [arrowHeight]: 角标高度 / Arrow height.
   /// - [spacing]: 菜单与锚点间距 / Spacing gap between menu and anchor.
@@ -48,79 +48,53 @@ class ChatContextMenuVerticalLayout extends StatefulWidget {
     this.applyCupertinoSheetTransition = false,
   });
 
-  /// 锚点矩形（Overlay 坐标系）。
-  ///
-  /// Anchor rectangle in overlay coordinates.
+  /// 锚点矩形（Overlay 坐标系） / Anchor rectangle in overlay coordinates.
   final Rect widgetRect;
 
-  /// 指针按压矩形（Overlay 坐标系）。
-  ///
-  /// Pointer-down rectangle in overlay coordinates.
+  /// 指针按压矩形（Overlay 坐标系） / Pointer-down rectangle in overlay coordinates.
   final Rect? pointerRect;
 
-  /// 菜单定位模式。
-  ///
-  /// Menu positioning mode.
+  /// 菜单定位模式 / Menu positioning mode.
   final ChatContextMenuPositionMode positionMode;
 
-  /// 菜单内容构建器。
-  ///
-  /// Menu content builder.
+  /// 菜单内容构建器 / Menu content builder.
   final Widget Function(
     BuildContext context,
     double? arrowOffset,
     ArrowVerticalDirection arrowDirection,
+    bool arrowFromEnd,
+    Alignment sizeAlignment,
   )
   childBuilder;
 
-  /// 菜单内边距。
-  ///
-  /// Menu inner padding.
+  /// 菜单内边距 / Menu inner padding.
   final EdgeInsets padding;
 
-  /// 角标高度。
-  ///
-  /// Arrow height.
+  /// 角标高度 / Arrow height.
   final double arrowHeight;
 
-  /// 菜单与锚点间距。
-  ///
-  /// Spacing gap between menu and anchor.
+  /// 菜单与锚点间距 / Spacing gap between menu and anchor.
   final double spacing;
 
-  /// 角标宽度。
-  ///
-  /// Arrow base width.
+  /// 角标宽度 / Arrow base width.
   final double arrowWidth;
 
-  /// 菜单圆角。
-  ///
-  /// Menu corner radius.
+  /// 菜单圆角 / Menu corner radius.
   final BorderRadius borderRadius;
 
-  /// 左右最小留白。
-  ///
-  /// Minimum horizontal margin.
+  /// 左右最小留白 / Minimum horizontal margin.
   final double horizontalMargin;
 
-  /// 可用布局区域约束。
-  ///
-  /// Optional layout area constraints.
+  /// 可用布局区域约束 / Optional layout area constraints.
   final BoxConstraints? layoutConstraints;
 
-  /// 额外顶部留白。
-  ///
-  /// Extra top padding.
+  /// 额外顶部留白 / Extra top padding.
   final double topPadding;
 
-  /// 驱动过渡动画。
-  ///
-  /// Driving route animation.
+  /// 驱动过渡动画 / Driving route animation.
   final Animation<double>? animation;
 
-  /// 是否应用 Cupertino 弹性菜单过渡。
-  ///
-  /// Whether to apply the Cupertino sheet transition.
+  /// 是否应用 Cupertino 弹性菜单过渡 / Whether to apply the Cupertino sheet transition.
   final bool applyCupertinoSheetTransition;
 
   @override
@@ -241,7 +215,13 @@ class _ChatContextMenuVerticalLayoutState extends State<ChatContextMenuVerticalL
               opacity: 0,
               child: KeyedSubtree(
                 key: _childKey,
-                child: widget.childBuilder(context, null, ArrowVerticalDirection.down),
+                child: widget.childBuilder(
+                  context,
+                  null,
+                  ArrowVerticalDirection.down,
+                  false,
+                  Alignment.topLeft,
+                ),
               ),
             ),
           ),
@@ -251,7 +231,23 @@ class _ChatContextMenuVerticalLayoutState extends State<ChatContextMenuVerticalL
 
     final ArrowVerticalDirection arrowDirection =
         geometry.verticalArrow ?? ArrowVerticalDirection.down;
-    final Widget rawMenu = widget.childBuilder(context, geometry.arrowOffset, arrowDirection);
+    final bool pinVerticalToBottom = arrowDirection == ArrowVerticalDirection.down;
+    final bool pinHorizontalToEnd = geometry.arrowOffset > geometry.constrainedSize.width / 2;
+    final double effectiveArrowOffset = pinHorizontalToEnd
+        ? (geometry.constrainedSize.width - geometry.arrowOffset)
+        : geometry.arrowOffset;
+    final Alignment sizeAlignment = Alignment(
+      pinHorizontalToEnd ? 1.0 : -1.0,
+      pinVerticalToBottom ? 1.0 : -1.0,
+    );
+
+    final Widget rawMenu = widget.childBuilder(
+      context,
+      effectiveArrowOffset,
+      arrowDirection,
+      pinHorizontalToEnd,
+      sizeAlignment,
+    );
     final Widget constrainedMenu = geometry.maxHeight == null
         ? rawMenu
         : ConstrainedBox(
@@ -273,11 +269,19 @@ class _ChatContextMenuVerticalLayoutState extends State<ChatContextMenuVerticalL
           )
         : constrainedMenu;
 
+    final double visualRight = geometry.menuOffset.dx + geometry.constrainedSize.width;
+    final double visualBottom =
+        geometry.menuOffset.dy + geometry.constrainedSize.height + widget.arrowHeight;
+    final bool canPinRight = pinHorizontalToEnd && geometry.overlaySize.width > 0;
+    final bool canPinBottom = pinVerticalToBottom && geometry.overlaySize.height > 0;
+
     return Stack(
       children: <Widget>[
         Positioned(
-          left: geometry.menuOffset.dx,
-          top: geometry.menuOffset.dy,
+          left: canPinRight ? null : geometry.menuOffset.dx,
+          right: canPinRight ? geometry.overlaySize.width - visualRight : null,
+          top: canPinBottom ? null : geometry.menuOffset.dy,
+          bottom: canPinBottom ? geometry.overlaySize.height - visualBottom : null,
           child: positionedChild,
         ),
       ],

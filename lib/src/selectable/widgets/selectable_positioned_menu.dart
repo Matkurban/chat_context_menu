@@ -13,13 +13,17 @@ import 'package:chat_context_menu/src/models/chat_context_menu_style.dart';
 import 'package:chat_context_menu/src/models/menu_layout_geometry.dart';
 import 'package:chat_context_menu/src/route/sheet_scale_alignment_resolver.dart';
 import 'package:chat_context_menu/src/selectable/selectable_text_layout_engine.dart';
+import 'package:chat_context_menu/src/theme/chat_context_menu_motion_theme_data.dart';
+import 'package:chat_context_menu/src/theme/chat_context_menu_shell_theme_data.dart';
+import 'package:chat_context_menu/src/theme/chat_context_menu_theme.dart';
+import 'package:chat_context_menu/src/theme/chat_context_menu_theme_data.dart';
 import 'package:chat_context_menu/src/widgets/chat_context_menu_composite_sheet.dart';
 import 'package:chat_context_menu/src/widgets/chat_context_menu_sheet_transition.dart';
 import 'package:flutter/widgets.dart';
 
-/// 可选择文本的智能定位菜单浮层组件，复用 [MenuPositionCalculator] 统一实现纵/横向、`outside`/`pointer`、双层分离悬浮回应栏与嵌套 Overlay 坐标对齐。
+/// 可选择文本的智能定位与近边钉固菜单浮层组件，复用 [MenuPositionCalculator] 统一实现纵/横向、`outside`/`pointer`、双层分离悬浮回应栏与子菜单形变零漂移对齐。
 ///
-/// Positioned overlay menu widget for `ChatSelectableText`, sharing [MenuPositionCalculator] for vertical/horizontal placement, `outside`/`pointer` modes, split floating reaction bar, and nested overlay coordinate alignment.
+/// Positioned overlay menu widget for `ChatSelectableText`, sharing [MenuPositionCalculator] for vertical/horizontal placement, `outside`/`pointer` modes, split floating reaction bar, and near-edge-pinned zero-drift submenu morphing.
 class SelectablePositionedMenu extends StatelessWidget {
   /// 创建一个可选择文本定位菜单组件。
   ///
@@ -37,7 +41,7 @@ class SelectablePositionedMenu extends StatelessWidget {
   /// - [actions]: 可选的结构化操作项列表 / Optional structured action items.
   /// - [reactions]: 可选的 Emoji 快速回应项列表 / Optional quick emoji reactions.
   /// - [panelLayout]: 预设操作面板排版样式 / Built-in action panel layout style.
-  /// - [gridCrossAxisCount]: 宫格布局每行列数 / Number of columns in grid layout.
+  /// - [gridCrossAxisCount]: 宫格布局每行列数；为 `null` 时继承主题 / Number of columns in grid layout; inherits theme when null.
   /// - [onMoreReactionsTap]: 可选的回应栏 `+` 回调 / Optional `+` callback on the reaction bar.
   /// - [customContent]: 可选的自定义菜单主体组件 / Optional custom menu body widget.
   /// - [onDismiss]: 关闭菜单回调 / Callback invoked to dismiss the menu.
@@ -59,7 +63,7 @@ class SelectablePositionedMenu extends StatelessWidget {
     this.actions,
     this.reactions,
     this.panelLayout = ChatContextMenuPanelLayout.horizontalBar,
-    this.gridCrossAxisCount = 4,
+    this.gridCrossAxisCount,
     this.onMoreReactionsTap,
     this.customContent,
     this.onDismiss,
@@ -71,104 +75,64 @@ class SelectablePositionedMenu extends StatelessWidget {
     required this.resolvedShadows,
   });
 
-  /// 文本排版引擎。
-  ///
-  /// Text layout engine.
+  /// 文本排版引擎 / Text layout engine.
   final SelectableTextLayoutEngine engine;
 
-  /// 当前文本选区。
-  ///
-  /// Current text selection.
+  /// 当前文本选区 / Current text selection.
   final TextSelection selection;
 
-  /// 文本在目标 Overlay 坐标系中的左上角偏移。
-  ///
-  /// Text top-left offset in overlay coordinates.
+  /// 文本在目标 Overlay 坐标系中的左上角偏移 / Text top-left offset in overlay coordinates.
   final Offset textOverlayOffset;
 
-  /// 触发点在目标 Overlay 坐标系中的坐标。
-  ///
-  /// Activation pointer position in overlay coordinates.
+  /// 触发点在目标 Overlay 坐标系中的坐标 / Activation pointer position in overlay coordinates.
   final Offset? pointerOverlayPosition;
 
-  /// 目标 Overlay 尺寸。
-  ///
-  /// Target overlay size.
+  /// 目标 Overlay 尺寸 / Target overlay size.
   final Size? overlaySize;
 
-  /// 选区手柄尺寸。
-  ///
-  /// Selection handle size.
+  /// 选区手柄尺寸 / Selection handle size.
   final double handleSize;
 
-  /// 测量后的菜单组合尺寸。
-  ///
-  /// Measured composite menu size.
+  /// 测量后的菜单组合尺寸 / Measured composite menu size.
   final Size menuSize;
 
-  /// 可选的结构化操作项列表。
-  ///
-  /// Optional structured action items.
+  /// 可选的结构化操作项列表 / Optional structured action items.
   final List<ChatContextMenuAction>? actions;
 
-  /// 可选的 Emoji 快速回应项列表。
-  ///
-  /// Optional quick reaction items.
+  /// 可选的 Emoji 快速回应项列表 / Optional quick reaction items.
   final List<ChatContextMenuReaction>? reactions;
 
-  /// 预设操作面板排版样式。
-  ///
-  /// Built-in action panel layout style.
+  /// 预设操作面板排版样式 / Built-in action panel layout style.
   final ChatContextMenuPanelLayout panelLayout;
 
-  /// 宫格每行列数。
-  ///
-  /// Number of grid columns per row.
-  final int gridCrossAxisCount;
+  /// 宫格每行列数 / Number of grid columns per row.
+  final int? gridCrossAxisCount;
 
-  /// 回应栏 `+` 更多按钮回调。
-  ///
-  /// Optional `+` button callback on the reaction bar.
+  /// 回应栏 `+` 更多按钮回调 / Optional `+` button callback on the reaction bar.
   final VoidCallback? onMoreReactionsTap;
 
-  /// 可选的自定义菜单主体组件。
-  ///
-  /// Optional custom menu body widget.
+  /// 可选的自定义菜单主体组件 / Optional custom menu body widget.
   final Widget? customContent;
 
-  /// 关闭菜单回调。
-  ///
-  /// Callback to dismiss the menu.
+  /// 关闭菜单回调 / Callback to dismiss the menu.
   final VoidCallback? onDismiss;
 
-  /// 菜单动画控制器。
-  ///
-  /// Driving animation.
+  /// 菜单动画控制器 / Driving animation.
   final Animation<double> animation;
 
-  /// 过渡动画配置。
-  ///
-  /// Transition animation configuration.
+  /// 过渡动画配置 / Transition animation configuration.
   final ChatContextMenuAnimationConfig animationConfig;
 
-  /// 菜单外观与定位样式配置。
-  ///
-  /// Menu visual and positioning style configuration.
+  /// 菜单外观与定位样式配置 / Menu visual and positioning style configuration.
   final ChatContextMenuStyle style;
 
-  /// 解析后的菜单背景色。
-  ///
-  /// Resolved menu background color.
+  /// 解析后的菜单背景色 / Resolved menu background color.
   final Color resolvedBackgroundColor;
 
-  /// 解析后的菜单圆角。
-  ///
-  /// Resolved menu border radius.
+  /// 解析后的菜单圆角 / Resolved menu border radius.
   final BorderRadius resolvedBorderRadius;
 
-  /// 解析后的菜单投影列表。
-  ///
-  /// Resolved menu shadows.
+  /// 解析后的菜单投影列表 / Resolved menu shadows.
   final List<BoxShadow> resolvedShadows;
 
   @override
@@ -177,6 +141,9 @@ class SelectablePositionedMenu extends StatelessWidget {
     final Size effectiveOverlaySize = overlaySize ?? media?.size ?? Size.zero;
     if (effectiveOverlaySize.isEmpty) return const SizedBox.shrink();
 
+    final ChatContextMenuThemeData theme = ChatContextMenuTheme.resolve(context);
+    final ChatContextMenuShellThemeData shell = theme.shellTheme;
+    final ChatContextMenuMotionThemeData motion = theme.motionTheme;
     final EdgeInsets mediaPadding = media?.padding ?? EdgeInsets.zero;
     final double viewInsetsBottom = media?.viewInsets.bottom ?? 0.0;
 
@@ -207,9 +174,18 @@ class SelectablePositionedMenu extends StatelessWidget {
       );
     }
 
+    final double resolvedStyleSpacing = style.spacing ?? shell.spacing;
+    final double resolvedArrowHeight = style.arrowHeight ?? shell.arrowHeight;
+    final double resolvedArrowWidth = style.arrowWidth ?? shell.arrowWidth;
+    final double resolvedHorizontalMargin = style.horizontalMargin ?? shell.horizontalMargin;
+    final BoxConstraints? resolvedLayoutConstraints =
+        style.layoutConstraints ?? shell.layoutConstraints;
+
     final bool isPointerMode =
         style.positionMode == ChatContextMenuPositionMode.pointer && pointerOverlayPosition != null;
-    final double effectiveSpacing = isPointerMode ? style.spacing : handleSize + style.spacing;
+    final double effectiveSpacing = isPointerMode
+        ? resolvedStyleSpacing
+        : handleSize + resolvedStyleSpacing;
 
     final Rect? pointerRect;
     if (pointerOverlayPosition == null) {
@@ -229,7 +205,7 @@ class SelectablePositionedMenu extends StatelessWidget {
     }
 
     final bool hasBody = customContent != null || (actions != null && actions!.isNotEmpty);
-    final double effectiveArrowHeight = hasBody ? style.arrowHeight : 0.0;
+    final double effectiveArrowHeight = hasBody ? resolvedArrowHeight : 0.0;
 
     final MenuLayoutGeometry geometry = style.axis == Axis.horizontal
         ? MenuPositionCalculator.computeHorizontal(
@@ -241,10 +217,10 @@ class SelectablePositionedMenu extends StatelessWidget {
             mediaPadding: mediaPadding,
             viewInsetsBottom: viewInsetsBottom,
             topPadding: 0,
-            horizontalMargin: style.horizontalMargin,
+            horizontalMargin: resolvedHorizontalMargin,
             spacing: effectiveSpacing,
             arrowHeight: effectiveArrowHeight,
-            arrowWidth: style.arrowWidth,
+            arrowWidth: resolvedArrowWidth,
             borderRadius: resolvedBorderRadius,
             centerVertically: true,
           )
@@ -257,17 +233,50 @@ class SelectablePositionedMenu extends StatelessWidget {
             mediaPadding: mediaPadding,
             viewInsetsBottom: viewInsetsBottom,
             topPadding: 0,
-            horizontalMargin: style.horizontalMargin,
+            horizontalMargin: resolvedHorizontalMargin,
             spacing: effectiveSpacing,
             arrowHeight: effectiveArrowHeight,
-            arrowWidth: style.arrowWidth,
+            arrowWidth: resolvedArrowWidth,
             borderRadius: resolvedBorderRadius,
-            layoutConstraints: style.layoutConstraints,
+            layoutConstraints: resolvedLayoutConstraints,
             preferTop: true,
           );
 
     final ArrowVerticalDirection? verticalArrow = geometry.verticalArrow;
     final ArrowHorizontalDirection? horizontalArrow = geometry.horizontalArrow;
+
+    final bool pinHorizontalToRight;
+    final bool pinVerticalToBottom;
+    final bool arrowFromEnd;
+    final double effectiveArrowOffset;
+    final double visualRight;
+    final double visualBottom;
+
+    if (style.axis == Axis.horizontal) {
+      pinHorizontalToRight = horizontalArrow == ArrowHorizontalDirection.right;
+      pinVerticalToBottom = geometry.arrowOffset > geometry.constrainedSize.height / 2;
+      arrowFromEnd = pinVerticalToBottom;
+      effectiveArrowOffset = pinVerticalToBottom
+          ? (geometry.constrainedSize.height - geometry.arrowOffset)
+          : geometry.arrowOffset;
+      visualRight = geometry.menuOffset.dx + geometry.constrainedSize.width + effectiveArrowHeight;
+      visualBottom = geometry.menuOffset.dy + geometry.constrainedSize.height;
+    } else {
+      pinVerticalToBottom = verticalArrow == ArrowVerticalDirection.down;
+      pinHorizontalToRight = geometry.arrowOffset > geometry.constrainedSize.width / 2;
+      arrowFromEnd = pinHorizontalToRight;
+      effectiveArrowOffset = pinHorizontalToRight
+          ? (geometry.constrainedSize.width - geometry.arrowOffset)
+          : geometry.arrowOffset;
+      visualRight = geometry.menuOffset.dx + geometry.constrainedSize.width;
+      visualBottom =
+          geometry.menuOffset.dy + geometry.constrainedSize.height + effectiveArrowHeight;
+    }
+
+    final Alignment sizeAlignment = Alignment(
+      pinHorizontalToRight ? 1.0 : -1.0,
+      pinVerticalToBottom ? 1.0 : -1.0,
+    );
 
     final Widget compositeSheet = ChatContextMenuCompositeSheet(
       actions: actions,
@@ -281,7 +290,10 @@ class SelectablePositionedMenu extends StatelessWidget {
       resolvedBackgroundColor: resolvedBackgroundColor,
       resolvedBorderRadius: resolvedBorderRadius,
       resolvedShadows: resolvedShadows,
-      arrowOffset: geometry.arrowOffset,
+      arrowOffset: effectiveArrowOffset,
+      arrowFromEnd: arrowFromEnd,
+      panelSizeAlignment: sizeAlignment,
+      submenuTransitionBuilder: animationConfig.submenuTransitionBuilder,
       verticalArrowDirection: verticalArrow,
       horizontalArrowDirection: horizontalArrow,
     );
@@ -320,10 +332,11 @@ class SelectablePositionedMenu extends StatelessWidget {
           arrowOffset: geometry.arrowOffset,
           menuSize: visualMenuSize,
         ),
+        motionTheme: motion,
         child: compositeSheet,
       );
     } else {
-      final Animation<double> curved = animation.drive(CurveTween(curve: Curves.fastOutSlowIn));
+      final Animation<double> curved = animation.drive(CurveTween(curve: motion.scaleFadeCurve));
       animatedMenu = FadeTransition(
         opacity: curved,
         child: ScaleTransition(
@@ -335,8 +348,10 @@ class SelectablePositionedMenu extends StatelessWidget {
     }
 
     return Positioned(
-      left: geometry.menuOffset.dx,
-      top: geometry.menuOffset.dy,
+      left: pinHorizontalToRight ? null : geometry.menuOffset.dx,
+      right: pinHorizontalToRight ? effectiveOverlaySize.width - visualRight : null,
+      top: pinVerticalToBottom ? null : geometry.menuOffset.dy,
+      bottom: pinVerticalToBottom ? effectiveOverlaySize.height - visualBottom : null,
       child: animatedMenu,
     );
   }

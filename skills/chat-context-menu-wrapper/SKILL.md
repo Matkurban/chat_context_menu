@@ -31,10 +31,11 @@ and shared config/enum/shape types. For selectable rich text, use
   * Use `ChatContextMenuTriggerConfig.tap()` when wrapping a tap-triggered `IconButton` in an `AppBar`.
 * **10,000+ chat lists (zero idle memory)**: Never create per-item `ChatContextMenuController` instances inside `ListView.builder`. Use a single page-level `ChatContextMenuGroupController` and pass `tag: message.id` + `groupController: _groupController` on each `ChatContextMenu`.
 * **Manual trigger mode**: Use `ChatContextMenu.builder(anchorBuilder: (context, showMenu, hideMenu) => ..., menuBuilder: ...)` when you want to invoke `showMenu` / `hideMenu` manually.
-* **Built-in panels & reactions**: Pass `actions: List<ChatContextMenuAction>` (supports `subActions` drill-down, `badge`, `shortcutLabel`, `isDestructive`) and/or `reactions: List<ChatContextMenuReaction>`, or pass `menuBuilder` for fully custom content.
+* **Built-in panels & reactions**: Pass `actions: List<ChatContextMenuAction>` (supports `subActions` drill-down with smooth `AnimatedSize` + directional slide/fade and near-edge zero-drift pinning, `badge`, `shortcutLabel`, `isDestructive`) and/or `reactions: List<ChatContextMenuReaction>`, or pass `menuBuilder` for fully custom content.
+* **Global 5-domain sub-themes**: Customize defaults globally via `ChatContextMenuThemeData` sub-themes (`shellTheme`, `panelTheme`, `reactionTheme`, `motionTheme`, `selectionTheme`); nullable widget/style parameters fall back to theme defaults and override them when provided.
 * **Barrier cutout & frosted glass**: Configure `barrierStyle: ChatContextMenuBarrierStyle(barrierColor: ..., excludeAnchorFromBarrier: true, barrierAnchorBorderRadius: ..., barrierBlurSigma: ..., activeAnchorScale: ...)` and `style: ChatContextMenuStyle(backdropBlurSigma: ...)`.
 * **Nested Navigator / clipped desktop pane**: Pass `triggerConfig: const ChatContextMenuTriggerConfig(useRootNavigator: true)`.
-* **Animation**: Configure `animationConfig: ChatContextMenuAnimationConfig(animationStyle: ..., duration: ..., transitionsBuilder: ...)`.
+* **Animation**: Configure `animationConfig: ChatContextMenuAnimationConfig(animationStyle: ..., duration: ..., transitionsBuilder: ..., submenuTransitionBuilder: ...)`.
 
 ## Examples
 

@@ -69,7 +69,7 @@ class ChatSelectableText extends StatefulWidget {
     this.actionsBuilder,
     this.reactions,
     this.panelLayout = ChatContextMenuPanelLayout.horizontalBar,
-    this.gridCrossAxisCount = 4,
+    this.gridCrossAxisCount,
     this.onMoreReactionsTap,
     this.menuStyle = const ChatContextMenuStyle(spacing: 0.0, topPadding: 0.0),
     this.selectionStyle = const ChatSelectableSelectionStyle(),
@@ -131,7 +131,7 @@ class ChatSelectableText extends StatefulWidget {
     this.actionsBuilder,
     this.reactions,
     this.panelLayout = ChatContextMenuPanelLayout.horizontalBar,
-    this.gridCrossAxisCount = 4,
+    this.gridCrossAxisCount,
     this.onMoreReactionsTap,
     this.menuStyle = const ChatContextMenuStyle(spacing: 0.0, topPadding: 0.0),
     this.selectionStyle = const ChatSelectableSelectionStyle(),
@@ -194,8 +194,8 @@ class ChatSelectableText extends StatefulWidget {
   /// 预设操作面板排版样式 / Built-in action panel layout style.
   final ChatContextMenuPanelLayout panelLayout;
 
-  /// 宫格布局每行列数 / Grid column count when using grid layout.
-  final int gridCrossAxisCount;
+  /// 宫格布局每行列数；为 `null` 时继承主题 `panelTheme.gridCrossAxisCount` / Grid column count when using grid layout; inherits `panelTheme.gridCrossAxisCount` when null.
+  final int? gridCrossAxisCount;
 
   /// 回应栏 `+` 按钮回调 / Optional `+` callback on the reaction bar.
   final VoidCallback? onMoreReactionsTap;

@@ -1,5 +1,6 @@
 import 'package:chat_context_menu/src/enums/chat_context_menu_panel_layout.dart';
 import 'package:chat_context_menu/src/models/chat_context_menu_action.dart';
+import 'package:chat_context_menu/src/theme/chat_context_menu_panel_theme_data.dart';
 import 'package:chat_context_menu/src/theme/chat_context_menu_theme.dart';
 import 'package:chat_context_menu/src/theme/chat_context_menu_theme_data.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
@@ -28,24 +29,16 @@ class ChatContextMenuActionTile extends StatefulWidget {
     this.autofocus = false,
   });
 
-  /// 操作项数据模型。
-  ///
-  /// Action data model.
+  /// 操作项数据模型 / Action data model.
   final ChatContextMenuAction action;
 
-  /// 当前面板的排版模式。
-  ///
-  /// Layout mode of the enclosing panel.
+  /// 当前面板的排版模式 / Layout mode of the enclosing panel.
   final ChatContextMenuPanelLayout layout;
 
-  /// 激活该操作项时执行的回调。
-  ///
-  /// Callback triggered when this tile is activated.
+  /// 激活该操作项时执行的回调 / Callback triggered when this tile is activated.
   final VoidCallback onActivate;
 
-  /// 是否请求初始键盘焦点。
-  ///
-  /// Whether this tile should request autofocus.
+  /// 是否请求初始键盘焦点 / Whether this tile should request autofocus.
   final bool autofocus;
 
   @override
@@ -56,24 +49,16 @@ class ChatContextMenuActionTile extends StatefulWidget {
 ///
 /// State for [ChatContextMenuActionTile], managing hover, pressed, and focus highlights.
 class _ChatContextMenuActionTileState extends State<ChatContextMenuActionTile> {
-  /// 鼠标指针是否正悬停在操作项上。
-  ///
-  /// Whether a pointer is currently hovering over this tile.
+  /// 鼠标指针是否正悬停在操作项上 / Whether a pointer is currently hovering over this tile.
   bool _hovered = false;
 
-  /// 操作项是否正处于按压态。
-  ///
-  /// Whether this tile is currently pressed.
+  /// 操作项是否正处于按压态 / Whether this tile is currently pressed.
   bool _pressed = false;
 
-  /// 操作项是否持有键盘焦点。
-  ///
-  /// Whether this tile currently holds keyboard focus.
+  /// 操作项是否持有键盘焦点 / Whether this tile currently holds keyboard focus.
   bool _focused = false;
 
-  /// 在操作项可用时触发激活回调。
-  ///
-  /// Invokes [ChatContextMenuActionTile.onActivate] when the action is enabled.
+  /// 在操作项可用时触发激活回调 / Invokes [ChatContextMenuActionTile.onActivate] when enabled.
   void _trigger() {
     if (!widget.action.isEnabled) return;
     widget.onActivate();
@@ -82,6 +67,7 @@ class _ChatContextMenuActionTileState extends State<ChatContextMenuActionTile> {
   @override
   Widget build(BuildContext context) {
     final ChatContextMenuThemeData theme = ChatContextMenuTheme.resolve(context);
+    final ChatContextMenuPanelThemeData panel = theme.panelTheme;
     final ChatContextMenuAction action = widget.action;
     final bool enabled = action.isEnabled;
 
@@ -117,7 +103,7 @@ class _ChatContextMenuActionTileState extends State<ChatContextMenuActionTile> {
 
     final Widget content = switch (widget.layout) {
       ChatContextMenuPanelLayout.grid => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+        padding: panel.gridTilePadding,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
@@ -129,22 +115,22 @@ class _ChatContextMenuActionTileState extends State<ChatContextMenuActionTile> {
                   iconContent,
                   if (action.badge != null && action.badge!.isNotEmpty)
                     Positioned(
-                      right: -10,
-                      top: -6,
+                      right: panel.gridBadgeOffset.dx,
+                      top: panel.gridBadgeOffset.dy,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           color: theme.badgeBackgroundColor,
                           borderRadius: theme.badgeBorderRadius,
                         ),
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                          padding: panel.gridBadgePadding,
                           child: Text(action.badge!, style: resolvedBadgeStyle),
                         ),
                       ),
                     ),
                 ],
               ),
-            if (iconContent != null) const SizedBox(height: 5),
+            if (iconContent != null) SizedBox(height: panel.gridIconLabelSpacing),
             Text(
               action.label,
               maxLines: 1,
@@ -156,14 +142,17 @@ class _ChatContextMenuActionTileState extends State<ChatContextMenuActionTile> {
         ),
       ),
       ChatContextMenuPanelLayout.horizontalBar => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        padding: panel.horizontalTilePadding,
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            if (iconContent != null) ...<Widget>[iconContent, const SizedBox(width: 5)],
+            if (iconContent != null) ...<Widget>[
+              iconContent,
+              SizedBox(width: panel.horizontalIconLabelSpacing),
+            ],
             Text(action.label, maxLines: 1, style: resolvedLabelStyle),
             if (action.hasSubActions) ...<Widget>[
-              const SizedBox(width: 4),
+              SizedBox(width: panel.horizontalSubmenuIndicatorSpacing),
               Icon(
                 CupertinoIcons.chevron_right,
                 size: theme.submenuIndicatorSize,
@@ -174,11 +163,14 @@ class _ChatContextMenuActionTileState extends State<ChatContextMenuActionTile> {
         ),
       ),
       ChatContextMenuPanelLayout.verticalList => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        padding: panel.verticalTilePadding,
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            if (iconContent != null) ...<Widget>[iconContent, const SizedBox(width: 10)],
+            if (iconContent != null) ...<Widget>[
+              iconContent,
+              SizedBox(width: panel.verticalIconLabelSpacing),
+            ],
             Expanded(
               child: Text(
                 action.label,
@@ -188,27 +180,27 @@ class _ChatContextMenuActionTileState extends State<ChatContextMenuActionTile> {
               ),
             ),
             if (action.badge != null && action.badge!.isNotEmpty) ...<Widget>[
-              const SizedBox(width: 8),
+              SizedBox(width: panel.verticalBadgeSpacing),
               DecoratedBox(
                 decoration: BoxDecoration(
                   color: theme.badgeBackgroundColor,
                   borderRadius: theme.badgeBorderRadius,
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding: panel.verticalBadgePadding,
                   child: Text(action.badge!, style: resolvedBadgeStyle),
                 ),
               ),
             ],
             if (action.shortcutLabel != null && action.shortcutLabel!.isNotEmpty) ...<Widget>[
-              const SizedBox(width: 12),
+              SizedBox(width: panel.verticalShortcutSpacing),
               Text(
                 action.shortcutLabel!,
                 style: theme.shortcutStyle.copyWith(color: theme.secondaryTextColor),
               ),
             ],
             if (action.hasSubActions) ...<Widget>[
-              const SizedBox(width: 8),
+              SizedBox(width: panel.verticalSubmenuIndicatorSpacing),
               Icon(
                 CupertinoIcons.chevron_right,
                 size: theme.submenuIndicatorSize,

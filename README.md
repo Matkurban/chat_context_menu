@@ -166,26 +166,54 @@ ChatSelectableText.rich(
 )
 ```
 
-### 5. Global Theming (`ChatContextMenuTheme`)
+### 5. Global Theming & 5 Domain Sub-Themes (`ChatContextMenuTheme`)
+
+All visual, layout, reaction bar, motion, and selectable-text defaults can be customized globally via `ChatContextMenuThemeData` and its 5 immutable sub-themes (`shellTheme`, `panelTheme`, `reactionTheme`, `motionTheme`, `selectionTheme`), while still allowing per-widget overrides:
 
 ```dart
 ChatContextMenuTheme(
   data: ChatContextMenuThemeData.dark().copyWith(
     borderRadius: const BorderRadius.all(Radius.circular(14)),
+    shellTheme: const ChatContextMenuShellThemeData(
+      padding: EdgeInsets.all(10),
+      backdropBlurSigma: 12,
+    ),
+    panelTheme: const ChatContextMenuPanelThemeData(
+      gridCrossAxisCount: 4,
+      backLabel: 'Back',
+    ),
+    reactionTheme: const ChatContextMenuReactionThemeData(
+      hoverScale: 1.25,
+      moreButtonSemanticLabel: 'More reactions',
+    ),
+    motionTheme: const ChatContextMenuMotionThemeData(
+      submenuTransitionDuration: Duration(milliseconds: 220),
+      submenuSizeDuration: Duration(milliseconds: 220),
+      submenuSlideOffset: 0.08,
+    ),
+    selectionTheme: const ChatContextMenuSelectionThemeData(
+      copyLabel: 'Copy',
+      selectAllLabel: 'Select All',
+    ),
   ),
   child: MyApp(),
 )
 ```
 
+### 6. Submenu Transitions & Anchor Near-Edge Pinning
+
+Nested `subActions` automatically morph container dimensions via `AnimatedSize` with direction-aware RTL-safe slide/fade (`AnimatedSwitcher`) and pin to the anchor's nearest viewport edge so menus never drift or cover the bubble while expanding. Override the transition globally via `ChatContextMenuMotionThemeData.submenuTransitionBuilder` or per widget via `ChatContextMenuAnimationConfig.submenuTransitionBuilder`.
+
 ## Key Configuration Objects
 
 | Type | Purpose |
 | --- | --- |
+| `ChatContextMenuThemeData` | Global theme hosting `shellTheme`, `panelTheme`, `reactionTheme`, `motionTheme`, and `selectionTheme`. |
 | `ChatContextMenuTriggerConfig` | Trigger gestures (`enableLongPress`, `enableSecondaryTap`, `enableTap`, `enableDoubleTap`), `childHitBehavior` (`menuFirst` / `childFirst`), `enableHapticFeedback`, `enabled`. Presets: `.tap()`, `.all()`, `.disabled()`. |
-| `ChatContextMenuStyle` | `backgroundColor`, `borderRadius`, `padding`, `shadows`, `arrowWidth`, `arrowHeight`, `spacing`, `horizontalMargin`, `topPadding`, `backdropBlurSigma`, `border`, `menuConstraints`, `layoutConstraints`. |
+| `ChatContextMenuStyle` | Per-widget overrides for `backgroundColor`, `borderRadius`, `padding`, `shadows`, `arrowWidth`, `arrowHeight`, `spacing`, `horizontalMargin`, `topPadding`, `backdropBlurSigma`, `border`, `menuConstraints`, `layoutConstraints` (`null` inherits `shellTheme`). |
 | `ChatContextMenuBarrierStyle` | `barrierColor`, `barrierDismissible`, `barrierBlurSigma`, `excludeAnchorFromBarrier`, `barrierAnchorBorderRadius`, `activeAnchorScale`. |
-| `ChatContextMenuAnimationConfig` | `animationStyle` (`scaleFade`, `cupertinoSheet`, `none`), `duration`, `transitionsBuilder`. |
-| `ChatSelectableSelectionStyle` | `selectionColor`, `handleColor`, `handleSize`, `enableMagnifier`, `magnifierSize`, `magnifierMagnification`, `autoScrollEdgeExtent`, `autoScrollSpeed`. |
+| `ChatContextMenuAnimationConfig` | `animationStyle` (`scaleFade`, `cupertinoSheet`, `none`), `duration`, `transitionsBuilder`, and per-widget `submenuTransitionBuilder`. |
+| `ChatSelectableSelectionStyle` | `selectionColor`, `handleColor`, `handleSize`, `enableMagnifier`, `magnifierSize`, `magnifierMagnification`, `autoScrollEdgeExtent`, `autoScrollSpeed` (`null` inherits `selectionTheme`). |
 
 ## Migrating from v4.x to v5.0.0
 

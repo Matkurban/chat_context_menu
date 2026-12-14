@@ -166,26 +166,54 @@ ChatSelectableText.rich(
 )
 ```
 
-### 5. 全局主题（`ChatContextMenuTheme`）
+### 5. 全局主题与五大分域子主题（`ChatContextMenuTheme`）
+
+所有外壳、面板、回应栏、动效与可选择文本默认属性均已收归 `ChatContextMenuThemeData` 下的五大不可变子主题（`shellTheme`、`panelTheme`、`reactionTheme`、`motionTheme`、`selectionTheme`），组件单点传参仍可按需覆盖：
 
 ```dart
 ChatContextMenuTheme(
   data: ChatContextMenuThemeData.dark().copyWith(
     borderRadius: const BorderRadius.all(Radius.circular(14)),
+    shellTheme: const ChatContextMenuShellThemeData(
+      padding: EdgeInsets.all(10),
+      backdropBlurSigma: 12,
+    ),
+    panelTheme: const ChatContextMenuPanelThemeData(
+      gridCrossAxisCount: 4,
+      backLabel: '返回',
+    ),
+    reactionTheme: const ChatContextMenuReactionThemeData(
+      hoverScale: 1.25,
+      moreButtonSemanticLabel: '更多回应',
+    ),
+    motionTheme: const ChatContextMenuMotionThemeData(
+      submenuTransitionDuration: Duration(milliseconds: 220),
+      submenuSizeDuration: Duration(milliseconds: 220),
+      submenuSlideOffset: 0.08,
+    ),
+    selectionTheme: const ChatContextMenuSelectionThemeData(
+      copyLabel: '复制',
+      selectAllLabel: '全选',
+    ),
   ),
   child: MyApp(),
 )
 ```
 
+### 6. 二级子菜单平滑形变与近边零漂移钉固
+
+`subActions` 下钻与返回内置 `AnimatedSize` 容器形变与方向感知（兼容 RTL）滑移淡变，并针对纵/横向及选区菜单自动钉固靠近锚点的基准边，展开或收缩期间不跳位、不遮挡气泡。可通过 `ChatContextMenuMotionThemeData.submenuTransitionBuilder` 全局定制或通过 `ChatContextMenuAnimationConfig.submenuTransitionBuilder` 单点覆盖。
+
 ## 核心配置对象一览
 
 | 类型 | 职责 |
 | --- | --- |
+| `ChatContextMenuThemeData` | 全局主题入口，聚合 `shellTheme`、`panelTheme`、`reactionTheme`、`motionTheme` 与 `selectionTheme` 五大子主题。 |
 | `ChatContextMenuTriggerConfig` | 触发手势开关（长按/右键/单击/双击）、`childHitBehavior`（`menuFirst` / `childFirst`）、触觉反馈与启用开关，内置 `.tap()` / `.all()` / `.disabled()` 预设。 |
-| `ChatContextMenuStyle` | 背景色、圆角、内边距、阴影、箭头宽高、间距、边缘留白、毛玻璃模糊度 `backdropBlurSigma`、描边与布局约束。 |
+| `ChatContextMenuStyle` | 单点覆盖背景色、圆角、内边距、阴影、箭头宽高、间距、边缘留白、毛玻璃模糊度 `backdropBlurSigma`、描边与布局约束（留空自动继承 `shellTheme`）。 |
 | `ChatContextMenuBarrierStyle` | 遮罩颜色、点击关闭、遮罩模糊 `barrierBlurSigma`、锚点镂空 `excludeAnchorFromBarrier`、镂空圆角与激活态锚点缩放 `activeAnchorScale`。 |
-| `ChatContextMenuAnimationConfig` | 动画风格（`scaleFade` / `cupertinoSheet` / `none`）、时长覆写与 6 参数自定义过渡构建器。 |
-| `ChatSelectableSelectionStyle` | 选区高亮色、手柄颜色与尺寸、移动端放大镜开关/尺寸/倍率及边缘自动滚动参数。 |
+| `ChatContextMenuAnimationConfig` | 动画风格（`scaleFade` / `cupertinoSheet` / `none`）、时长覆写、6 参数路由过渡构建器及单点 `submenuTransitionBuilder`。 |
+| `ChatSelectableSelectionStyle` | 选区高亮色、手柄颜色与尺寸、移动端放大镜开关/尺寸/倍率及边缘自动滚动参数（留空自动继承 `selectionTheme`）。 |
 
 ## v4.x → v5.0.0 破坏性升级指南
 

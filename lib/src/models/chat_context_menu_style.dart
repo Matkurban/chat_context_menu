@@ -2,121 +2,91 @@ import 'package:chat_context_menu/src/enums/chat_context_menu_position_mode.dart
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-/// 菜单外壳外观、角标尺寸与布局定位配置。
+/// 菜单外壳外观、角标尺寸与布局定位单点覆盖配置（可空字段默认继承 `ChatContextMenuTheme.shellTheme`）。
 ///
-/// Visual shell, arrow dimensions, and positioning layout configuration for the context menu.
+/// Visual shell, arrow dimensions, and positioning layout configuration (nullable fields inherit defaults from `ChatContextMenuTheme.shellTheme`).
 class ChatContextMenuStyle {
   /// 创建菜单样式配置对象。
   ///
   /// Creates a context menu style configuration.
   ///
   /// **参数 / Parameters:**
-  /// - [backgroundColor]: 菜单外壳及角标背景色；为空时继承主题色 / Surface color of the menu shell and arrow; inherits theme when null.
-  /// - [borderRadius]: 菜单外壳圆角；为空时继承主题圆角 / Corner radius of the menu shell; inherits theme when null.
-  /// - [border]: 可选的外壳描边 / Optional outline border for the menu shell.
-  /// - [padding]: 菜单内容内边距 / Inner padding around the menu content.
+  /// - [backgroundColor]: 菜单外壳及角标背景色；为空时继承主题表面色 / Surface color; inherits theme when null.
+  /// - [borderRadius]: 菜单外壳圆角；为空时继承主题圆角 / Corner radius; inherits theme when null.
+  /// - [border]: 可选外壳描边；为空时继承 `shellTheme.border` / Optional outline border; inherits `shellTheme.border` when null.
+  /// - [padding]: 可选内容内边距；为空时继承 `shellTheme.padding` / Optional inner padding; inherits `shellTheme.padding` when null.
   /// - [shadows]: 菜单投影列表；为空时继承主题投影 / Elevation shadows; inherits theme when null.
-  /// - [backdropBlurSigma]: 菜单外壳毛玻璃模糊半径（`> 0` 时启用 `BackdropFilter`） / Backdrop blur sigma inside the menu shell (`> 0` enables frosted glass).
-  /// - [arrowWidth]: 角标底边宽度 / Base width of the directional arrow.
-  /// - [arrowHeight]: 角标高度（设为 `0` 可隐藏角标） / Height of the directional arrow (`0` hides the arrow).
-  /// - [spacing]: 菜单与锚点之间的间距 / Spacing gap between the menu and its anchor.
-  /// - [horizontalMargin]: 菜单距屏幕/视口左右边缘的最小留白 / Minimum horizontal margin from the viewport edges.
-  /// - [topPadding]: 顶部安全区之外额外保留的顶部间距 / Extra top clearance added to system top padding.
-  /// - [menuConstraints]: 可选的菜单容器尺寸约束 / Optional size constraints applied to the menu container.
-  /// - [layoutConstraints]: 可选的可用布局区域约束 / Optional constraints bounding the available layout region.
-  /// - [axis]: 菜单弹出主轴方向（[Axis.vertical] 上下或 [Axis.horizontal] 左右） / Primary placement axis ([Axis.vertical] or [Axis.horizontal]).
+  /// - [backdropBlurSigma]: 可选毛玻璃模糊半径；为空时继承 `shellTheme.backdropBlurSigma` / Optional blur sigma; inherits `shellTheme.backdropBlurSigma` when null.
+  /// - [arrowWidth]: 可选角标底边宽度；为空时继承 `shellTheme.arrowWidth` / Optional arrow base width; inherits `shellTheme.arrowWidth` when null.
+  /// - [arrowHeight]: 可选角标高度（设为 `0` 隐藏角标）；为空时继承 `shellTheme.arrowHeight` / Optional arrow height (`0` hides arrow); inherits `shellTheme.arrowHeight` when null.
+  /// - [spacing]: 可选菜单与锚点间距；为空时继承 `shellTheme.spacing` / Optional anchor gap; inherits `shellTheme.spacing` when null.
+  /// - [horizontalMargin]: 可选左右视口留白；为空时继承 `shellTheme.horizontalMargin` / Optional horizontal margin; inherits `shellTheme.horizontalMargin` when null.
+  /// - [topPadding]: 可选顶部额外留白；为空时继承 `shellTheme.topPadding` / Optional top clearance; inherits `shellTheme.topPadding` when null.
+  /// - [menuConstraints]: 可选菜单容器尺寸约束；为空时继承 `shellTheme.menuConstraints` / Optional menu constraints; inherits `shellTheme.menuConstraints` when null.
+  /// - [layoutConstraints]: 可选可用布局区域约束；为空时继承 `shellTheme.layoutConstraints` / Optional layout area constraints; inherits `shellTheme.layoutConstraints` when null.
+  /// - [axis]: 菜单弹出主轴方向（[Axis.vertical] 或 [Axis.horizontal]） / Primary placement axis.
   /// - [positionMode]: 菜单定位模式（[ChatContextMenuPositionMode.outside] 或 [ChatContextMenuPositionMode.pointer]） / Positioning mode relative to anchor or pointer.
   const ChatContextMenuStyle({
     this.backgroundColor,
     this.borderRadius,
     this.border,
-    this.padding = const EdgeInsets.all(8),
+    this.padding,
     this.shadows,
-    this.backdropBlurSigma = 0.0,
-    this.arrowWidth = 12.0,
-    this.arrowHeight = 8.0,
-    this.spacing = 6.0,
-    this.horizontalMargin = 10.0,
-    this.topPadding = 48.0,
+    this.backdropBlurSigma,
+    this.arrowWidth,
+    this.arrowHeight,
+    this.spacing,
+    this.horizontalMargin,
+    this.topPadding,
     this.menuConstraints,
     this.layoutConstraints,
     this.axis = Axis.vertical,
     this.positionMode = ChatContextMenuPositionMode.outside,
   });
 
-  /// 菜单外壳与角标背景色。
-  ///
-  /// Background color of the menu shell and arrow.
+  /// 菜单外壳与角标背景色 / Background color of the menu shell and arrow.
   final Color? backgroundColor;
 
-  /// 菜单外壳圆角半径。
-  ///
-  /// Border radius of the menu shell.
+  /// 菜单外壳圆角半径 / Border radius of the menu shell.
   final BorderRadius? borderRadius;
 
-  /// 可选的外壳边框样式。
-  ///
-  /// Optional outline border side for the menu shell.
+  /// 可选外壳边框样式 / Optional outline border side for the menu shell.
   final BorderSide? border;
 
-  /// 菜单内容区域内边距。
-  ///
-  /// Inner padding around the menu content.
-  final EdgeInsets padding;
+  /// 可选菜单内容区域内边距 / Optional inner padding around the menu content.
+  final EdgeInsets? padding;
 
-  /// 菜单阴影列表。
-  ///
-  /// Shadow list rendered beneath the menu shell.
+  /// 菜单阴影列表 / Shadow list rendered beneath the menu shell.
   final List<BoxShadow>? shadows;
 
-  /// 菜单外壳毛玻璃模糊半径（`> 0` 时启用）。
-  ///
-  /// Backdrop blur sigma inside the menu shell (`> 0` enables frosted glass).
-  final double backdropBlurSigma;
+  /// 可选毛玻璃模糊半径（`> 0` 时启用） / Optional backdrop blur sigma (`> 0` enables frosted glass).
+  final double? backdropBlurSigma;
 
-  /// 角标底边宽度。
-  ///
-  /// Width of the arrow base.
-  final double arrowWidth;
+  /// 可选角标底边宽度 / Optional width of the arrow base.
+  final double? arrowWidth;
 
-  /// 角标高度。
-  ///
-  /// Height of the arrow tip.
-  final double arrowHeight;
+  /// 可选角标高度 / Optional height of the arrow tip.
+  final double? arrowHeight;
 
-  /// 菜单与锚点（或选区）之间的间距。
-  ///
-  /// Gap between the menu and the anchor or selection bounds.
-  final double spacing;
+  /// 可选菜单与锚点（或选区）之间的间距 / Optional gap between the menu and anchor.
+  final double? spacing;
 
-  /// 菜单距离左右视口边缘的最小留白。
-  ///
-  /// Minimum margin between the menu and horizontal viewport edges.
-  final double horizontalMargin;
+  /// 可选菜单距离左右视口边缘的最小留白 / Optional minimum horizontal viewport margin.
+  final double? horizontalMargin;
 
-  /// 顶部额外保留高度（例如避开导航栏）。
-  ///
-  /// Additional top padding clearance (e.g. below an app bar).
-  final double topPadding;
+  /// 可选顶部额外保留高度 / Optional additional top padding clearance.
+  final double? topPadding;
 
-  /// 菜单容器的尺寸约束。
-  ///
-  /// Optional size constraints for the menu container.
+  /// 菜单容器的尺寸约束 / Optional size constraints for the menu container.
   final BoxConstraints? menuConstraints;
 
-  /// 可用屏幕布局区域的约束。
-  ///
-  /// Optional constraints restricting the available layout area.
+  /// 可用屏幕布局区域的约束 / Optional constraints restricting the available layout area.
   final BoxConstraints? layoutConstraints;
 
-  /// 菜单相对锚点的排布轴向。
-  ///
-  /// Placement axis of the menu relative to the anchor.
+  /// 菜单相对锚点的排布轴向 / Placement axis of the menu relative to the anchor.
   final Axis axis;
 
-  /// 菜单定位模式。
-  ///
-  /// Positioning mode of the menu.
+  /// 菜单定位模式 / Positioning mode of the menu.
   final ChatContextMenuPositionMode positionMode;
 
   /// 复制并覆盖部分字段生成新的菜单样式配置。

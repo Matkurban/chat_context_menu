@@ -12,10 +12,11 @@ class ChatContextMenuHorizontalShape extends ShapeBorder {
   /// **参数 / Parameters:**
   /// - [arrowWidth]: 角标底边宽度 / Width of the arrow base.
   /// - [arrowHeight]: 角标高度 / Height of the arrow tip.
-  /// - [arrowOffset]: 角标中心相对菜单顶边的垂直偏移量 / Vertical center offset of the arrow relative to the top edge.
+  /// - [arrowOffset]: 角标中心相对参考边缘的垂直偏移量 / Vertical center offset of the arrow relative to the reference edge.
   /// - [arrowDirection]: 角标指向方向（[ArrowHorizontalDirection.left] 或 [ArrowHorizontalDirection.right]） / Horizontal direction the arrow points.
   /// - [borderRadius]: 菜单主体圆角 / Corner radius of the menu body.
   /// - [side]: 可选的外轮廓描边 / Optional outline border side.
+  /// - [arrowFromEnd]: 是否以底边为 [arrowOffset] 的测量基准（底钉固形变时保持箭头 0 漂移） / Whether [arrowOffset] is measured from the bottom edge so the arrow stays pinned during height morphing.
   const ChatContextMenuHorizontalShape({
     required this.arrowWidth,
     required this.arrowHeight,
@@ -23,37 +24,29 @@ class ChatContextMenuHorizontalShape extends ShapeBorder {
     required this.arrowDirection,
     required this.borderRadius,
     this.side = BorderSide.none,
+    this.arrowFromEnd = false,
   });
 
-  /// 角标底边宽度。
-  ///
-  /// Base width of the arrow.
+  /// 角标底边宽度 / Base width of the arrow.
   final double arrowWidth;
 
-  /// 角标高度。
-  ///
-  /// Tip height of the arrow.
+  /// 角标高度 / Tip height of the arrow.
   final double arrowHeight;
 
-  /// 角标中心相对菜单顶边的垂直偏移量。
-  ///
-  /// Vertical offset of the arrow center from the top edge of the menu.
+  /// 角标中心相对参考边缘的垂直偏移量 / Vertical offset of the arrow center from the reference edge.
   final double arrowOffset;
 
-  /// 角标指向方向。
-  ///
-  /// Direction the arrow points horizontally.
+  /// 角标指向方向 / Direction the arrow points horizontally.
   final ArrowHorizontalDirection arrowDirection;
 
-  /// 菜单主体圆角。
-  ///
-  /// Corner radius of the menu body.
+  /// 菜单主体圆角 / Corner radius of the menu body.
   final BorderRadius borderRadius;
 
-  /// 外轮廓描边样式。
-  ///
-  /// Outline border side painted along the outer path.
+  /// 外轮廓描边样式 / Outline border side painted along the outer path.
   final BorderSide side;
+
+  /// 是否以底边为角标偏移测量基准 / Whether [arrowOffset] is measured from the bottom edge.
+  final bool arrowFromEnd;
 
   @override
   EdgeInsetsGeometry get dimensions {
@@ -112,7 +105,8 @@ class ChatContextMenuHorizontalShape extends ShapeBorder {
     final double safeMargin = cornerMargin + arrowWidth / 2;
     final double minY = top + safeMargin;
     final double maxY = bottom - safeMargin;
-    final double arrowY = minY <= maxY ? (top + arrowOffset).clamp(minY, maxY) : (top + bottom) / 2;
+    final double rawArrowY = arrowFromEnd ? (bottom - arrowOffset) : (top + arrowOffset);
+    final double arrowY = minY <= maxY ? rawArrowY.clamp(minY, maxY) : (top + bottom) / 2;
     final Path arrowPath = Path();
     switch (arrowDirection) {
       case ArrowHorizontalDirection.left:
@@ -145,6 +139,7 @@ class ChatContextMenuHorizontalShape extends ShapeBorder {
       arrowDirection: arrowDirection,
       borderRadius: borderRadius * t,
       side: side.scale(t),
+      arrowFromEnd: arrowFromEnd,
     );
   }
 
@@ -157,10 +152,18 @@ class ChatContextMenuHorizontalShape extends ShapeBorder {
         other.arrowOffset == arrowOffset &&
         other.arrowDirection == arrowDirection &&
         other.borderRadius == borderRadius &&
-        other.side == side;
+        other.side == side &&
+        other.arrowFromEnd == arrowFromEnd;
   }
 
   @override
-  int get hashCode =>
-      Object.hash(arrowWidth, arrowHeight, arrowOffset, arrowDirection, borderRadius, side);
+  int get hashCode => Object.hash(
+    arrowWidth,
+    arrowHeight,
+    arrowOffset,
+    arrowDirection,
+    borderRadius,
+    side,
+    arrowFromEnd,
+  );
 }

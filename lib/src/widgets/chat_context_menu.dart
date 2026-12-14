@@ -13,6 +13,8 @@ import 'package:chat_context_menu/src/models/chat_context_menu_style.dart';
 import 'package:chat_context_menu/src/models/chat_context_menu_trigger_config.dart';
 import 'package:chat_context_menu/src/route/chat_context_route.dart';
 import 'package:chat_context_menu/src/route/chat_context_route_factory.dart';
+import 'package:chat_context_menu/src/theme/chat_context_menu_motion_theme_data.dart';
+import 'package:chat_context_menu/src/theme/chat_context_menu_theme.dart';
 import 'package:chat_context_menu/src/typedefs/chat_context_menu_typedefs.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -49,7 +51,7 @@ class ChatContextMenu extends StatefulWidget {
     this.actions,
     this.reactions,
     this.panelLayout = ChatContextMenuPanelLayout.grid,
-    this.gridCrossAxisCount = 4,
+    this.gridCrossAxisCount,
     this.onMoreReactionsTap,
     this.menuBuilder,
     this.style = const ChatContextMenuStyle(),
@@ -95,7 +97,7 @@ class ChatContextMenu extends StatefulWidget {
     this.actions,
     this.reactions,
     this.panelLayout = ChatContextMenuPanelLayout.grid,
-    this.gridCrossAxisCount = 4,
+    this.gridCrossAxisCount,
     this.onMoreReactionsTap,
     this.menuBuilder,
     this.style = const ChatContextMenuStyle(),
@@ -133,8 +135,8 @@ class ChatContextMenu extends StatefulWidget {
   /// 预设操作面板排版样式 / Built-in action panel layout style.
   final ChatContextMenuPanelLayout panelLayout;
 
-  /// 宫格布局每行列数 / Number of columns per row in grid layout.
-  final int gridCrossAxisCount;
+  /// 宫格布局每行列数；为 `null` 时继承主题 `panelTheme.gridCrossAxisCount` / Number of columns per row in grid layout; inherits `panelTheme.gridCrossAxisCount` when null.
+  final int? gridCrossAxisCount;
 
   /// 回应栏 `+` 更多按钮回调 / Optional callback for the `+` button on the reaction bar.
   final VoidCallback? onMoreReactionsTap;
@@ -378,19 +380,22 @@ class _ChatContextMenuState extends State<ChatContextMenu> implements ChatContex
     final bool shouldMountScale =
         widget.barrierStyle.activeAnchorScale != 1.0 && (_isOpen || _isScaleRecovering);
 
-    final Widget triggerChild = shouldMountScale
-        ? AnimatedScale(
-            scale: _isOpen ? widget.barrierStyle.activeAnchorScale : 1.0,
-            duration: const Duration(milliseconds: 140),
-            curve: Curves.easeOutCubic,
-            onEnd: () {
-              if (!_isOpen && _isScaleRecovering && mounted) {
-                setState(() => _isScaleRecovering = false);
-              }
-            },
-            child: resolvedChild,
-          )
-        : resolvedChild;
+    Widget triggerChild = resolvedChild;
+    if (shouldMountScale) {
+      final ChatContextMenuMotionThemeData motion = ChatContextMenuTheme.resolve(context)
+          .motionTheme;
+      triggerChild = AnimatedScale(
+        scale: _isOpen ? widget.barrierStyle.activeAnchorScale : 1.0,
+        duration: motion.anchorScaleDuration,
+        curve: motion.anchorScaleCurve,
+        onEnd: () {
+          if (!_isOpen && _isScaleRecovering && mounted) {
+            setState(() => _isScaleRecovering = false);
+          }
+        },
+        child: resolvedChild,
+      );
+    }
 
     return MenuTriggerListener(
       childHitBehavior: widget.triggerConfig.childHitBehavior,

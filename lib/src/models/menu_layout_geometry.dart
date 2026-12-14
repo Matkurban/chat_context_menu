@@ -19,6 +19,7 @@ class MenuLayoutGeometry {
   /// - [scaleAlignment]: 归一化后的缩放原点对齐方式 / Normalized scale origin alignment.
   /// - [anchorCenter]: 最终选定锚点在所属 Overlay 坐标系中的中心点 / Center point of the resolved anchor in overlay coordinates.
   /// - [maxHeight]: 若菜单超出可用高度则提供最大高度限制，否则为 `null` / Optional maximum height cap when content exceeds viewport height.
+  /// - [overlaySize]: 计算定位时所基于的目标 Overlay 尺寸 / Hosting overlay size used for edge-pinned positioning.
   const MenuLayoutGeometry({
     required this.menuOffset,
     required this.constrainedSize,
@@ -28,47 +29,35 @@ class MenuLayoutGeometry {
     required this.scaleAlignment,
     required this.anchorCenter,
     this.maxHeight,
+    this.overlaySize = Size.zero,
   });
 
-  /// 菜单左上角在 Overlay 坐标系中的位置。
-  ///
-  /// Top-left position of the menu in overlay coordinates.
+  /// 菜单左上角在 Overlay 坐标系中的位置 / Top-left position of the menu in overlay coordinates.
   final Offset menuOffset;
 
-  /// 约束后的菜单尺寸。
-  ///
-  /// Constrained menu size.
+  /// 约束后的菜单尺寸 / Constrained menu size.
   final Size constrainedSize;
 
-  /// 角标中心相对菜单边缘的安全偏移量。
-  ///
-  /// Safe arrow center offset relative to the menu edge.
+  /// 角标中心相对菜单边缘的安全偏移量 / Safe arrow center offset relative to the menu edge.
   final double arrowOffset;
 
-  /// 纵向布局下的角标指向方向。
-  ///
-  /// Vertical arrow direction when laid out vertically.
+  /// 纵向布局下的角标指向方向 / Vertical arrow direction when laid out vertically.
   final ArrowVerticalDirection? verticalArrow;
 
-  /// 横向布局下的角标指向方向。
-  ///
-  /// Horizontal arrow direction when laid out horizontally.
+  /// 横向布局下的角标指向方向 / Horizontal arrow direction when laid out horizontally.
   final ArrowHorizontalDirection? horizontalArrow;
 
-  /// 菜单缩放动画对齐原点。
-  ///
-  /// Scale animation alignment origin.
+  /// 菜单缩放动画对齐原点 / Scale animation alignment origin.
   final Alignment scaleAlignment;
 
-  /// 最终生效锚点的中心坐标。
-  ///
-  /// Center coordinate of the effective anchor.
+  /// 最终生效锚点的中心坐标 / Center coordinate of the effective anchor.
   final Offset anchorCenter;
 
-  /// 当菜单高度被视口裁剪时对应的最大高度约束。
-  ///
-  /// Optional height constraint applied when the menu exceeds available viewport height.
+  /// 当菜单高度被视口裁剪时对应的最大高度约束 / Optional height constraint when menu exceeds viewport height.
   final double? maxHeight;
+
+  /// 目标 Overlay 尺寸（用于锚点近边钉固换算） / Hosting overlay dimensions used for near-edge pinning.
+  final Size overlaySize;
 
   @override
   bool operator ==(Object other) {
@@ -81,7 +70,8 @@ class MenuLayoutGeometry {
         other.horizontalArrow == horizontalArrow &&
         other.scaleAlignment == scaleAlignment &&
         other.anchorCenter == anchorCenter &&
-        other.maxHeight == maxHeight;
+        other.maxHeight == maxHeight &&
+        other.overlaySize == overlaySize;
   }
 
   @override
@@ -94,5 +84,6 @@ class MenuLayoutGeometry {
     scaleAlignment,
     anchorCenter,
     maxHeight,
+    overlaySize,
   );
 }

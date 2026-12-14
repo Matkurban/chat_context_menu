@@ -90,3 +90,24 @@ typedef ChatContextMenuTransitionBuilder = Widget? Function(
   Alignment alignment,
   Widget child,
 );
+
+/// 二级子菜单层级切换自定义过渡动画构建器回调。
+///
+/// Custom transition builder callback for nested submenu level navigation.
+///
+/// **参数 / Parameters:**
+/// - [context]: 构建上下文 / Build context.
+/// - [animation]: 当前子组件驱动的进入或退出动画 / Primary entrance or exit animation driving [child].
+/// - [isForward]: 是否正在向下钻取进入子菜单（`false` 表示返回上一级） / Whether navigating forward into a submenu (`false` when popping back).
+/// - [isIncoming]: 当前 [child] 是否为新切入的层级组件 / Whether [child] is the incoming level widget.
+/// - [child]: 待执行切换动画的层级内容组件 / The menu level widget to animate.
+///
+/// **返回值 / Returns:**
+/// - 应用过渡效果后的组件 / The animated widget.
+typedef ChatContextMenuSubmenuTransitionBuilder = Widget Function(
+  BuildContext context,
+  Animation<double> animation,
+  bool isForward,
+  bool isIncoming,
+  Widget child,
+);

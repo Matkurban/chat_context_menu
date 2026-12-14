@@ -288,8 +288,11 @@ class SelectableOverlayCoordinator {
           layerLink: activeLink,
           caretOffset: caret,
           lineHeight: lineHeight,
-          handleSize: style.handleSize,
+          handleSize: style.handleSize ?? theme.selectionTheme.handleSize,
           handleColor: style.handleColor ?? theme.handleColor,
+          touchPadding: theme.selectionTheme.handleTouchPadding,
+          strokeWidth: theme.selectionTheme.handleStrokeWidth,
+          radiusRatio: theme.selectionTheme.handleRadiusRatio,
           isBase: isBase,
           onDragStart: () => onHandleDragStart(isBase: isBase),
           onDragUpdate: (Offset pos) => onHandleDragUpdate(pos, isBase: isBase),
@@ -330,8 +333,9 @@ class SelectableOverlayCoordinator {
             child: SelectionMagnifierFollower(
               overlayPosition: _globalToOverlay(dragGlobal),
               overlaySize: overlaySize,
-              magnifierSize: style.magnifierSize,
-              magnificationScale: style.magnifierMagnification,
+              magnifierSize: style.magnifierSize ?? theme.selectionTheme.magnifierSize,
+              magnificationScale:
+                  style.magnifierMagnification ?? theme.selectionTheme.magnifierMagnification,
             ),
           ),
         );
