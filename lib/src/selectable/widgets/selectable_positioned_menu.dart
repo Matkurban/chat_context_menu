@@ -53,6 +53,7 @@ class SelectablePositionedMenu extends StatelessWidget {
   /// - [resolvedBackgroundColor]: 解析后的菜单外壳背景色 / Resolved menu shell surface color.
   /// - [resolvedBorderRadius]: 解析后的菜单外壳圆角 / Resolved menu shell border radius.
   /// - [resolvedShadows]: 解析后的菜单投影列表 / Resolved menu shell shadows.
+  /// - [backdropKey]: 可选共享背景采样键 / Optional shared [BackdropKey] for shell and reaction bar.
   const SelectablePositionedMenu({
     super.key,
     required this.engine,
@@ -76,6 +77,7 @@ class SelectablePositionedMenu extends StatelessWidget {
     required this.resolvedBackgroundColor,
     required this.resolvedBorderRadius,
     required this.resolvedShadows,
+    this.backdropKey,
   });
 
   /// 文本排版引擎 / Text layout engine.
@@ -140,6 +142,9 @@ class SelectablePositionedMenu extends StatelessWidget {
 
   /// 解析后的菜单投影列表 / Resolved menu shadows.
   final List<BoxShadow> resolvedShadows;
+
+  /// 可选共享背景采样键 / Optional shared [BackdropKey] for [BackdropGroup].
+  final BackdropKey? backdropKey;
 
   @override
   Widget build(BuildContext context) {
@@ -303,6 +308,7 @@ class SelectablePositionedMenu extends StatelessWidget {
       submenuTransitionBuilder: animationConfig.submenuTransitionBuilder,
       verticalArrowDirection: verticalArrow,
       horizontalArrowDirection: horizontalArrow,
+      backdropKey: backdropKey,
     );
 
     final Size visualMenuSize = style.axis == Axis.horizontal

@@ -62,6 +62,7 @@ class ChatContextMenuHorizontalLayout extends StatefulWidget {
     ArrowHorizontalDirection arrowDirection,
     bool arrowFromEnd,
     Alignment sizeAlignment,
+    bool isMeasuring,
   )
   childBuilder;
 
@@ -215,6 +216,7 @@ class _ChatContextMenuHorizontalLayoutState extends State<ChatContextMenuHorizon
                   ArrowHorizontalDirection.left,
                   false,
                   Alignment.topLeft,
+                  true,
                 ),
               ),
             ),
@@ -241,6 +243,7 @@ class _ChatContextMenuHorizontalLayoutState extends State<ChatContextMenuHorizon
       arrowDirection,
       pinVerticalToBottom,
       sizeAlignment,
+      false,
     );
     final Animation<double>? animation = widget.animation;
     final Widget positionedChild = (widget.applyCupertinoSheetTransition && animation != null)

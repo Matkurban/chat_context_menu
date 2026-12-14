@@ -156,8 +156,12 @@ class ChatContextMenuShell extends StatelessWidget {
           shape: shape,
           textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
         ),
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: resolvedBlur, sigmaY: resolvedBlur),
+        child: BackdropFilter.grouped(
+          filter: ui.ImageFilter.blur(
+            sigmaX: resolvedBlur,
+            sigmaY: resolvedBlur,
+            tileMode: ui.TileMode.clamp,
+          ),
           child: DecoratedBox(
             decoration: ShapeDecoration(color: resolvedBg, shape: shape),
             child: Padding(padding: arrowInsets, child: innerContent),

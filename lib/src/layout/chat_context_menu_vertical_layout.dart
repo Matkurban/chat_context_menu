@@ -64,6 +64,7 @@ class ChatContextMenuVerticalLayout extends StatefulWidget {
     ArrowVerticalDirection arrowDirection,
     bool arrowFromEnd,
     Alignment sizeAlignment,
+    bool isMeasuring,
   )
   childBuilder;
 
@@ -221,6 +222,7 @@ class _ChatContextMenuVerticalLayoutState extends State<ChatContextMenuVerticalL
                   ArrowVerticalDirection.down,
                   false,
                   Alignment.topLeft,
+                  true,
                 ),
               ),
             ),
@@ -247,6 +249,7 @@ class _ChatContextMenuVerticalLayoutState extends State<ChatContextMenuVerticalL
       arrowDirection,
       pinHorizontalToEnd,
       sizeAlignment,
+      false,
     );
     final Widget constrainedMenu = geometry.maxHeight == null
         ? rawMenu

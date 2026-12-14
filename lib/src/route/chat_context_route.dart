@@ -23,7 +23,9 @@ import 'package:flutter/widgets.dart';
 
 /// 承载浮动上下文菜单的透明模态路由，支持分离双层悬浮回应栏、近边钉固双向角标定位、单源同步锚点缩放镂空、宿主主题链继承与主题化过渡动画。
 ///
-/// Transparent modal [PageRoute] hosting the floating context menu with split floating reaction bar, near-edge-pinned directional arrow placement, single-source synchronized anchor scaling & cutouts, inherited theme capture, and theme-driven transitions.
+/// Transparent modal [PageRoute] hosting the floating context menu with split floating reaction
+/// bar, near-edge-pinned directional arrow placement, single-source synchronized anchor scaling
+/// & cutouts, inherited theme capture, and theme-driven transitions.
 class ChatContextRoute<T> extends PageRoute<T> {
   /// 创建一个上下文菜单路由。
   ///
@@ -140,12 +142,19 @@ class ChatContextRoute<T> extends PageRoute<T> {
   /// 指针按压矩形（Overlay 坐标系） / Pointer-down rectangle in overlay coordinates.
   final Rect? pointerRect;
 
-  /// 缓存的单源锚点缩放动画（用于同步驱动原组件、镂空洞与命中热区） / Cached single-source anchor scale animation.
+  /// 缓存的单源锚点缩放动画（同步驱动原组件、镂空洞与热区） / Cached single-source anchor scale animation.
   Animation<double>? _anchorScaleAnimation;
+
+  /// 缓存的遮罩颜色动画，避免 `changedInternalState` 重建时重复分配 / Cached barrier color animation.
+  Animation<Color?>? _barrierColorAnimation;
+
+  /// 供主菜单外壳与回应栏共享背景采样的稳定 [BackdropKey] / Stable [BackdropKey] for shell and reaction bar.
+  final BackdropKey _menuBackdropKey = BackdropKey();
 
   /// 获取单源锚点缩放动画；当 `activeAnchorScale == 1.0` 或路由尚未安装动画时返回 `null`。
   ///
-  /// Returns the single-source anchor scale animation, or `null` when `activeAnchorScale == 1.0` or the route animation is not yet installed.
+  /// Returns the single-source anchor scale animation, or `null` when `activeAnchorScale == 1.0`
+  /// or the route animation is not yet installed.
   Animation<double>? get anchorScaleAnimation {
     if (barrierStyle.activeAnchorScale == 1.0) return null;
     final Animation<double>? routeAnim = animation;
@@ -164,6 +173,21 @@ class ChatContextRoute<T> extends PageRoute<T> {
         .drive(Tween<double>(begin: 1.0, end: barrierStyle.activeAnchorScale));
   }
 
+  /// 惰性构造并缓存遮罩颜色动画（仅在路由动画安装后缓存） / Lazily creates and caches the barrier color animation.
+  Animation<Color?> get _resolvedBarrierColorAnimation {
+    final Animation<double>? routeAnim = animation;
+    final ColorTween colorTween = ColorTween(
+      begin: resolvedBarrierColor.withValues(alpha: 0.0),
+      end: resolvedBarrierColor,
+    );
+    if (routeAnim == null) {
+      return kAlwaysCompleteAnimation.drive(CurveTween(curve: barrierCurve)).drive(colorTween);
+    }
+    return _barrierColorAnimation ??= routeAnim
+        .drive(CurveTween(curve: barrierCurve))
+        .drive(colorTween);
+  }
+
   /// 是否配置了可见遮罩色或遮罩毛玻璃模糊 / Whether a visible barrier color or backdrop blur is active.
   bool get _hasVisibleBarrierOrBlur =>
       resolvedBarrierColor.a > 0 || barrierStyle.barrierBlurSigma > 0;
@@ -171,7 +195,7 @@ class ChatContextRoute<T> extends PageRoute<T> {
   /// 是否需要渲染带锚点镂空洞的自定义遮罩层 / Whether to render the custom hole-cutout modal barrier.
   bool get _useHoleBarrier => barrierStyle.excludeAnchorFromBarrier && _hasVisibleBarrierOrBlur;
 
-  /// 是否需要渲染不镂空但带全屏毛玻璃模糊的自定义遮罩层 / Whether to render a full-screen blurred barrier without an anchor cutout.
+  /// 是否需要渲染不镂空但带全屏毛玻璃模糊的自定义遮罩层 / Whether to render a full-screen blurred barrier.
   bool get _useCustomBlurredFullBarrier =>
       !barrierStyle.excludeAnchorFromBarrier && barrierStyle.barrierBlurSigma > 0;
 
@@ -207,20 +231,9 @@ class ChatContextRoute<T> extends PageRoute<T> {
     if (!_useHoleBarrier && !_useCustomBlurredFullBarrier) {
       return super.buildModalBarrier();
     }
-
-    final Animation<double>? routeAnimation = animation;
-    final Animation<double> effectiveAnimation = routeAnimation ?? kAlwaysCompleteAnimation;
-    final Animation<double> curved = effectiveAnimation.drive(CurveTween(curve: barrierCurve));
-    final Animation<Color?> colorAnim = curved.drive(
-      ColorTween(begin: resolvedBarrierColor.withValues(alpha: 0.0), end: resolvedBarrierColor),
-    );
-    final Animation<double>? blurAnim = barrierStyle.barrierBlurSigma > 0
-        ? curved.drive(Tween<double>(begin: 0.0, end: barrierStyle.barrierBlurSigma))
-        : null;
-
     return HoleModalBarrier(
-      animation: colorAnim,
-      blurAnimation: blurAnim,
+      animation: _resolvedBarrierColorAnimation,
+      blurSigma: barrierStyle.barrierBlurSigma,
       baseAnchorRectLogical: _useHoleBarrier ? widgetRect : Rect.zero,
       barrierAnchorPadding: _useHoleBarrier ? barrierStyle.barrierAnchorPadding : EdgeInsets.zero,
       anchorBorderRadius: _useHoleBarrier ? barrierStyle.barrierAnchorBorderRadius : null,
@@ -270,6 +283,7 @@ class ChatContextRoute<T> extends PageRoute<T> {
                   ArrowHorizontalDirection arrowDirection,
                   bool arrowFromEnd,
                   Alignment sizeAlignment,
+                  bool isMeasuring,
                 ) {
                   return ChatContextMenuCompositeSheet(
                     actions: actions,
@@ -289,6 +303,8 @@ class ChatContextRoute<T> extends PageRoute<T> {
                     arrowFromEnd: arrowFromEnd,
                     panelSizeAlignment: sizeAlignment,
                     submenuTransitionBuilder: animationConfig.submenuTransitionBuilder,
+                    enableBackdropBlur: !isMeasuring,
+                    backdropKey: _menuBackdropKey,
                   );
                 },
           )
@@ -313,6 +329,7 @@ class ChatContextRoute<T> extends PageRoute<T> {
                   ArrowVerticalDirection arrowDirection,
                   bool arrowFromEnd,
                   Alignment sizeAlignment,
+                  bool isMeasuring,
                 ) {
                   return ChatContextMenuCompositeSheet(
                     actions: actions,
@@ -332,6 +349,8 @@ class ChatContextRoute<T> extends PageRoute<T> {
                     arrowFromEnd: arrowFromEnd,
                     panelSizeAlignment: sizeAlignment,
                     submenuTransitionBuilder: animationConfig.submenuTransitionBuilder,
+                    enableBackdropBlur: !isMeasuring,
+                    backdropKey: _menuBackdropKey,
                   );
                 },
           );

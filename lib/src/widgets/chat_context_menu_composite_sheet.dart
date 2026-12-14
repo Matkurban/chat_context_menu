@@ -16,7 +16,8 @@ import 'package:flutter/widgets.dart';
 
 /// 将独立悬浮的 Emoji 快速回应栏与带箭头外壳的菜单主体分离组合呈现的复合菜单容器组件（iOS/Telegram 双层悬浮风格）。
 ///
-/// Composite menu sheet rendering a standalone floating quick emoji reaction pill bar alongside an arrowed [ChatContextMenuShell] wrapping only the menu body (iOS/Telegram split floating layout).
+/// Composite menu sheet rendering a standalone floating quick emoji reaction pill bar alongside
+/// an arrowed [ChatContextMenuShell] wrapping only the menu body.
 class ChatContextMenuCompositeSheet extends StatelessWidget {
   /// 创建一个复合菜单内容组件。
   ///
@@ -43,6 +44,8 @@ class ChatContextMenuCompositeSheet extends StatelessWidget {
   /// - [arrowFromEnd]: 是否以末边（右/底）为 [arrowOffset] 测量基准 / Whether [arrowOffset] is measured from the trailing edge.
   /// - [panelSizeAlignment]: 面板形变与切换栈的锚点对齐基准 / Anchor alignment for panel size morphing and switcher stacking.
   /// - [submenuTransitionBuilder]: 可选二级子菜单切换过渡构建器 / Optional custom submenu transition builder.
+  /// - [enableBackdropBlur]: 是否启用毛玻璃模糊（离屏首帧测量时传 `false`） / Whether backdrop blur is active (`false` on offscreen measurement frames).
+  /// - [backdropKey]: 外部提供的稳定 [BackdropKey]，用于 [BackdropGroup] 合并外壳与回应栏背景采样 / Externally owned stable [BackdropKey] for [BackdropGroup].
   const ChatContextMenuCompositeSheet({
     super.key,
     this.actions,
@@ -64,6 +67,8 @@ class ChatContextMenuCompositeSheet extends StatelessWidget {
     this.arrowFromEnd = false,
     this.panelSizeAlignment = Alignment.topLeft,
     this.submenuTransitionBuilder,
+    this.enableBackdropBlur = true,
+    this.backdropKey,
   });
 
   /// 结构化操作项列表 / Structured action items.
@@ -123,6 +128,12 @@ class ChatContextMenuCompositeSheet extends StatelessWidget {
   /// 可选二级子菜单切换过渡构建器 / Optional custom transition builder for submenu navigation.
   final ChatContextMenuSubmenuTransitionBuilder? submenuTransitionBuilder;
 
+  /// 是否启用毛玻璃背景模糊（离屏首帧测量时为 `false`） / Whether backdrop blur is active (`false` while measuring offscreen).
+  final bool enableBackdropBlur;
+
+  /// 外部提供的稳定共享背景采样键 / Externally owned stable [BackdropKey] for [BackdropGroup].
+  final BackdropKey? backdropKey;
+
   @override
   Widget build(BuildContext context) {
     final ChatContextMenuThemeData theme = ChatContextMenuTheme.resolve(context);
@@ -132,6 +143,10 @@ class ChatContextMenuCompositeSheet extends StatelessWidget {
     final BorderRadius effectiveRadius =
         resolvedBorderRadius ?? shellStyle?.borderRadius ?? theme.borderRadius;
     final List<BoxShadow> effectiveShadows = resolvedShadows ?? theme.shadows;
+    final double effectiveBlurSigma = enableBackdropBlur
+        ? (shellStyle?.backdropBlurSigma ?? theme.shellTheme.backdropBlurSigma)
+        : 0.0;
+    final double? passedBlurSigma = enableBackdropBlur ? shellStyle?.backdropBlurSigma : 0.0;
 
     final CascadingSubmenuShellStyle submenuShellStyle = CascadingSubmenuShellStyle(
       backgroundColor: effectiveBg,
@@ -169,7 +184,7 @@ class ChatContextMenuCompositeSheet extends StatelessWidget {
                   border: shellStyle.border,
                   padding: shellStyle.padding,
                   shadows: effectiveShadows,
-                  backdropBlurSigma: shellStyle.backdropBlurSigma,
+                  backdropBlurSigma: passedBlurSigma,
                   arrowOffset: arrowOffset,
                   verticalArrowDirection: verticalArrowDirection,
                   horizontalArrowDirection: horizontalArrowDirection,
@@ -191,7 +206,7 @@ class ChatContextMenuCompositeSheet extends StatelessWidget {
         backgroundColor: resolvedBackgroundColor,
         shadows: resolvedShadows,
         border: shellStyle?.border,
-        backdropBlurSigma: shellStyle?.backdropBlurSigma,
+        backdropBlurSigma: passedBlurSigma,
       );
 
       if (body == null) {
@@ -212,6 +227,16 @@ class ChatContextMenuCompositeSheet extends StatelessWidget {
       }
     }
 
-    return DefaultTextStyle.merge(style: theme.resolvedDefaultTextStyle, child: content);
+    final bool useBackdropGroup =
+        enableBackdropBlur &&
+        hasReactions &&
+        body != null &&
+        effectiveBlurSigma > 0 &&
+        backdropKey != null;
+    final Widget groupedContent = useBackdropGroup
+        ? BackdropGroup(backdropKey: backdropKey, child: content)
+        : content;
+
+    return DefaultTextStyle.merge(style: theme.resolvedDefaultTextStyle, child: groupedContent);
   }
 }

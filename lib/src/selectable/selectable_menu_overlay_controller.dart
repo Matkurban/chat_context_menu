@@ -116,6 +116,9 @@ class SelectableMenuOverlayController {
   /// 测量后的组合菜单尺寸 / Measured size of the composite menu sheet.
   Size? _menuSize;
 
+  /// 供选区菜单外壳与回应栏共享背景采样的稳定 [BackdropKey] / Stable [BackdropKey] for menu shell and reaction bar.
+  BackdropKey? _menuBackdropKey;
+
   /// 当前菜单浮层是否处于已挂载状态 / Whether the menu overlay entry is currently allocated.
   bool get hasMenuEntry => _menuEntry != null;
 
@@ -147,6 +150,7 @@ class SelectableMenuOverlayController {
     );
     _menuAnimationController = controller;
     _menuSize = null;
+    _menuBackdropKey = BackdropKey();
     final CapturedThemes capturedThemes = InheritedTheme.capture(
       from: getContext(),
       to: overlay.context,
@@ -197,6 +201,7 @@ class SelectableMenuOverlayController {
                       resolvedBackgroundColor: bgColor,
                       resolvedBorderRadius: radius,
                       resolvedShadows: shadows,
+                      enableBackdropBlur: false,
                     ),
                   ),
                 ),
@@ -223,6 +228,7 @@ class SelectableMenuOverlayController {
                 resolvedBackgroundColor: bgColor,
                 resolvedBorderRadius: radius,
                 resolvedShadows: shadows,
+                backdropKey: _menuBackdropKey,
               );
 
         return capturedThemes.wrap(
@@ -286,5 +292,6 @@ class SelectableMenuOverlayController {
     safeRemoveEntry(_menuEntry);
     _menuEntry = null;
     _menuSize = null;
+    _menuBackdropKey = null;
   }
 }

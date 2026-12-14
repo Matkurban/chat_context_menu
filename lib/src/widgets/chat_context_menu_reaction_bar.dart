@@ -140,8 +140,12 @@ class ChatContextMenuReactionBar extends StatelessWidget {
       decoration: BoxDecoration(borderRadius: pillRadius, boxShadow: resolvedShadows),
       child: ClipRRect(
         borderRadius: pillRadius,
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: resolvedBlur, sigmaY: resolvedBlur),
+        child: BackdropFilter.grouped(
+          filter: ui.ImageFilter.blur(
+            sigmaX: resolvedBlur,
+            sigmaY: resolvedBlur,
+            tileMode: ui.TileMode.clamp,
+          ),
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: resolvedColor,
