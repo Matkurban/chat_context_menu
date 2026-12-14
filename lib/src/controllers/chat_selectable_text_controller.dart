@@ -1,4 +1,5 @@
 import 'package:chat_context_menu/src/controllers/chat_context_menu_active_client.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 /// 单个 `ChatSelectableText` 的可选编程控制器（列表场景推荐优先使用 `ChatContextMenuGroupController` 以避免为每个气泡分配控制器）。
@@ -101,7 +102,13 @@ class ChatSelectableTextController extends ChangeNotifier {
     _selection = selection;
     _selectedText = selectedText;
     if (notify && !_isDisposed) {
-      notifyListeners();
+      if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!_isDisposed) notifyListeners();
+        });
+      } else {
+        notifyListeners();
+      }
     }
   }
 

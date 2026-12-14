@@ -215,4 +215,93 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('Copy'), findsOneWidget);
   });
+
+  testWidgets(
+    'parent listener calling setState during ListView offscreen deactivation does not throw',
+    (WidgetTester tester) async {
+      final ScrollController scrollController = ScrollController();
+      final ChatSelectableTextController textController = ChatSelectableTextController();
+
+      await tester.pumpWidget(
+        _TestApp(
+          child: _ParentListenerListHarness(
+            scrollController: scrollController,
+            textController: textController,
+          ),
+        ),
+      );
+
+      expect(textController.selectAll(), isTrue);
+      await tester.pumpAndSettle();
+      expect(textController.isActive, isTrue);
+
+      // Scroll far offscreen to trigger deactivate()/dispose() while parent listener invokes setState.
+      scrollController.jumpTo(3000);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(textController.isActive, isFalse);
+
+      scrollController.dispose();
+      textController.dispose();
+    },
+  );
+}
+
+class _ParentListenerListHarness extends StatefulWidget {
+  const _ParentListenerListHarness({
+    required this.scrollController,
+    required this.textController,
+  });
+
+  final ScrollController scrollController;
+  final ChatSelectableTextController textController;
+
+  @override
+  State<_ParentListenerListHarness> createState() => _ParentListenerListHarnessState();
+}
+
+class _ParentListenerListHarnessState extends State<_ParentListenerListHarness> {
+  int _rebuildCount = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.textController.addListener(_onSelectionChanged);
+  }
+
+  void _onSelectionChanged() {
+    if (mounted) {
+      setState(() => _rebuildCount++);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.textController.removeListener(_onSelectionChanged);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: <Widget>[
+        Text('rebuilds: $_rebuildCount'),
+        Expanded(
+          child: ListView.builder(
+            controller: widget.scrollController,
+            itemCount: 100,
+            itemBuilder: (BuildContext context, int index) {
+              return SizedBox(
+                height: 80,
+                child: ChatSelectableText(
+                  'Selectable row #$index with keyboard shortcuts and listener',
+                  controller: index == 0 ? widget.textController : null,
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
 }

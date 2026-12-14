@@ -10,7 +10,7 @@ Designed for IM apps, 10,000+ message chat lists, desktop multi-pane apps, and r
 
 - **Zero-Intrusion Button & Nested Gesture Support**: Wrap any `ElevatedButton`, `IconButton`, `InkWell`, or bubble with inner buttons directly in `ChatContextMenu(child: ...)`. A custom `RenderProxyBox` (`RenderMenuTriggerBox`) controls gesture arena entry order (`ChatContextMenuChildHitBehavior.menuFirst` / `childFirst`) and automatically yields to the innermost nested `ChatContextMenu`.
 - **Zero-Idle-Memory for 10,000+ Chat Lists**: Idle list items allocate **zero** `GestureRecognizer`, **zero** `TextPainter`, **zero** `CompositedTransformTarget` (GPU `LeaderLayer`), **zero** `FocusNode`/`Shortcuts`, and **zero** `AnimationController`. Everything is created lazily on demand and disposed on close.
-- **Page-Level `ChatContextMenuGroupController`**: Control an entire `ListView.builder` with a single controller keyed by lightweight message `tag` (`showMenu(tag)`, `hideMenu()`, `isOpen(tag)`), keeping `O(visible mounted)` memory.
+- **Page-Level `ChatContextMenuGroupController`**: Control an entire `ListView.builder` with a single controller keyed by lightweight message `tag` (`showMenu(tag)`, `hideActive()`, `activeTag`), keeping `O(visible mounted)` memory.
 - **Enterprise IM Suite Built In**:
   - `ChatContextMenuTheme` (`InheritedTheme`) with automatic light/dark resolution, host theme capture (`InheritedTheme.capture`), and clean `DefaultTextStyle` isolation.
   - Built-in `ChatContextMenuPanel` (`grid`, `verticalList`, `horizontalBar`) with official `CupertinoIcons`, badges, shortcut hints, destructive styling, and drill-down `subActions`.
@@ -117,7 +117,7 @@ ListView.builder(
 
 // Programmatically open or close any visible message:
 _groupController.showMenu('msg_42');
-_groupController.hideMenu();
+_groupController.hideActive();
 ```
 
 ### 3. Manual Trigger Mode (`ChatContextMenu.builder`)
@@ -156,7 +156,7 @@ ChatSelectableText.rich(
   ) {
     return ChatContextMenuPanel(
       layout: ChatContextMenuPanelLayout.horizontalBar,
-      onCloseMenu: hideMenu,
+      onDismiss: hideMenu,
       actions: <ChatContextMenuAction>[
         ChatContextMenuAction(label: 'Copy', onPressed: () => copy(selectedText)),
         ChatContextMenuAction(label: 'Select All', autoDismiss: false, onPressed: selectAll),
@@ -170,8 +170,8 @@ ChatSelectableText.rich(
 
 ```dart
 ChatContextMenuTheme(
-  data: ChatContextMenuThemeData.dark(
-    style: const ChatContextMenuStyle(backdropBlurSigma: 18),
+  data: ChatContextMenuThemeData.dark().copyWith(
+    borderRadius: const BorderRadius.all(Radius.circular(14)),
   ),
   child: MyApp(),
 )
@@ -182,10 +182,10 @@ ChatContextMenuTheme(
 | Type | Purpose |
 | --- | --- |
 | `ChatContextMenuTriggerConfig` | Trigger gestures (`enableLongPress`, `enableSecondaryTap`, `enableTap`, `enableDoubleTap`), `childHitBehavior` (`menuFirst` / `childFirst`), `enableHapticFeedback`, `enabled`. Presets: `.tap()`, `.all()`, `.disabled()`. |
-| `ChatContextMenuStyle` | `backgroundColor`, `borderRadius`, `padding`, `shadows`, `arrowWidth`, `arrowHeight`, `spacing`, `horizontalMargin`, `topPadding`, `backdropBlurSigma`, `borderSide`, `menuConstraints`, `layoutConstraints`. |
+| `ChatContextMenuStyle` | `backgroundColor`, `borderRadius`, `padding`, `shadows`, `arrowWidth`, `arrowHeight`, `spacing`, `horizontalMargin`, `topPadding`, `backdropBlurSigma`, `border`, `menuConstraints`, `layoutConstraints`. |
 | `ChatContextMenuBarrierStyle` | `barrierColor`, `barrierDismissible`, `barrierBlurSigma`, `excludeAnchorFromBarrier`, `barrierAnchorBorderRadius`, `activeAnchorScale`. |
-| `ChatContextMenuAnimationConfig` | `animationStyle` (`scaleFade`, `cupertinoSheet`, `none`), `transitionDuration`, `transitionsBuilder`. |
-| `ChatSelectableSelectionStyle` | `selectionColor`, `handleColor`, `handleSize`, `enableMagnifier`, `magnifierSize`, `magnifierScale`, `autoScrollEdgeExtent`, `autoScrollSpeed`. |
+| `ChatContextMenuAnimationConfig` | `animationStyle` (`scaleFade`, `cupertinoSheet`, `none`), `duration`, `transitionsBuilder`. |
+| `ChatSelectableSelectionStyle` | `selectionColor`, `handleColor`, `handleSize`, `enableMagnifier`, `magnifierSize`, `magnifierMagnification`, `autoScrollEdgeExtent`, `autoScrollSpeed`. |
 
 ## Migrating from v4.x to v5.0.0
 

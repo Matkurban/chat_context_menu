@@ -1,21 +1,18 @@
 import 'package:chat_context_menu/src/models/chat_context_menu_action.dart';
-import 'package:chat_context_menu/src/models/chat_context_menu_animation_config.dart';
-import 'package:chat_context_menu/src/models/chat_context_menu_style.dart';
 import 'package:chat_context_menu/src/models/chat_selectable_selection_style.dart';
 import 'package:chat_context_menu/src/selectable/chat_selectable_text.dart';
+import 'package:chat_context_menu/src/selectable/selectable_menu_overlay_controller.dart';
 import 'package:chat_context_menu/src/selectable/selectable_text_layout_engine.dart';
-import 'package:chat_context_menu/src/selectable/widgets/selectable_positioned_menu.dart';
 import 'package:chat_context_menu/src/selectable/widgets/selection_handle_follower.dart';
 import 'package:chat_context_menu/src/selectable/widgets/selection_magnifier_follower.dart';
 import 'package:chat_context_menu/src/theme/chat_context_menu_theme.dart';
 import 'package:chat_context_menu/src/theme/chat_context_menu_theme_data.dart';
-import 'package:chat_context_menu/src/widgets/chat_context_menu_composite_sheet.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
-/// `ChatSelectableText` 的浮层生命周期协调器：统一管理遮罩层、双拖拽手柄、放大镜与定位菜单的 `OverlayEntry`，并在 Build 阶段延迟调度 `remove`/`markNeedsBuild` 以彻底避免帧回调冲突崩溃。
+/// `ChatSelectableText` 的浮层生命周期协调器：管理透明遮罩层、双拖拽手柄、放大镜浮层与帧相位安全队列，并委托 [SelectableMenuOverlayController] 管理定位菜单。
 ///
-/// Overlay lifecycle coordinator for `ChatSelectableText`, managing barrier, selection handles, magnifier, and positioned menu `OverlayEntry` instances with build-phase-safe deferred removal and theme capture.
+/// Overlay lifecycle coordinator for `ChatSelectableText`, managing barrier, selection handles, magnifier overlays, and build-phase-safe mutations while delegating menu management to [SelectableMenuOverlayController].
 class SelectableOverlayCoordinator {
   /// 创建一个可选择文本浮层生命周期协调器。
   ///
@@ -42,7 +39,7 @@ class SelectableOverlayCoordinator {
   /// - [onHandleDragUpdate]: 手柄拖拽移动回调 / Callback when a handle drag updates.
   /// - [onHandleDragEnd]: 手柄拖拽结束回调 / Callback when a handle drag ends.
   SelectableOverlayCoordinator({
-    required this.vsync,
+    required TickerProvider vsync,
     required this.engine,
     required this.getWidget,
     required this.getContext,
@@ -50,8 +47,8 @@ class SelectableOverlayCoordinator {
     required this.isActive,
     required this.getSelection,
     required this.getLayerLink,
-    required this.buildCustomContent,
-    required this.resolveActions,
+    required Widget? Function() buildCustomContent,
+    required List<ChatContextMenuAction> Function() resolveActions,
     required this.ensureLayout,
     required this.getTextGlobalOffset,
     required this.getViewportRect,
@@ -61,10 +58,28 @@ class SelectableOverlayCoordinator {
     required this.onHandleDragStart,
     required this.onHandleDragUpdate,
     required this.onHandleDragEnd,
-  });
-
-  /// 动画帧驱动器 / Ticker provider for menu animations.
-  final TickerProvider vsync;
+  }) {
+    _menuController = SelectableMenuOverlayController(
+      vsync: vsync,
+      engine: engine,
+      getWidget: getWidget,
+      getContext: getContext,
+      isMounted: isMounted,
+      isActive: isActive,
+      getSelection: getSelection,
+      buildCustomContent: buildCustomContent,
+      resolveActions: resolveActions,
+      getTextOverlayOffset: _getTextOverlayOffset,
+      getPointerOverlayPosition: () => getActivationGlobalPosition() != null
+          ? _globalToOverlay(getActivationGlobalPosition()!)
+          : null,
+      getOverlaySize: () => _overlayRenderBox()?.size,
+      maybeTargetOverlay: _maybeTargetOverlay,
+      safeMarkNeedsBuild: _safeMarkNeedsBuild,
+      safeRemoveEntry: _safeRemoveEntry,
+      onHideRequested: onHideRequested,
+    );
+  }
 
   /// 文本排版引擎 / Active text layout engine.
   final SelectableTextLayoutEngine engine;
@@ -86,12 +101,6 @@ class SelectableOverlayCoordinator {
 
   /// 获取当前 [LayerLink] / Returns the active [LayerLink].
   final LayerLink? Function() getLayerLink;
-
-  /// 构建可选自定义菜单主体 / Builds optional custom menu body widget.
-  final Widget? Function() buildCustomContent;
-
-  /// 解析结构化菜单操作项 / Resolves structured menu actions.
-  final List<ChatContextMenuAction> Function() resolveActions;
 
   /// 确保排版就绪 / Ensures text layout is up to date.
   final bool Function() ensureLayout;
@@ -120,14 +129,11 @@ class SelectableOverlayCoordinator {
   /// 手柄拖拽结束回调 / Callback invoked when handle drag ends.
   final VoidCallback onHandleDragEnd;
 
-  /// 菜单首帧离屏测量 [GlobalKey] / [GlobalKey] used to measure menu size on initial hidden pass.
-  final GlobalKey _menuMeasureKey = GlobalKey();
+  /// 定位菜单浮层子控制器 / Sub-controller managing the positioned menu overlay.
+  late final SelectableMenuOverlayController _menuController;
 
   /// 单调递增会话令牌（用于整次选区生命周期） / Monotonic session token invalidating stale overlay entries across selection sessions.
   int _sessionToken = 0;
-
-  /// 单调递增菜单令牌（独立作废旧菜单测量与动画回调，不影响同会话的手柄与遮罩） / Monotonic menu token invalidating stale menu measurement callbacks without invalidating handles or barrier.
-  int _menuToken = 0;
 
   /// 透明遮罩浮层条目 / Transparent dismiss barrier overlay entry.
   OverlayEntry? _barrierEntry;
@@ -141,21 +147,13 @@ class SelectableOverlayCoordinator {
   /// 拖拽放大镜浮层条目 / Drag magnifier overlay entry.
   OverlayEntry? _magnifierEntry;
 
-  /// 定位菜单浮层条目 / Positioned context menu overlay entry.
-  OverlayEntry? _menuEntry;
-
-  /// 菜单过渡动画控制器 / Animation controller driving menu transitions.
-  AnimationController? _menuAnimationController;
-
-  /// 测量后的组合菜单尺寸 / Measured size of the composite menu sheet.
-  Size? _menuSize;
-
   /// 当前是否仍有已插入的遮罩或菜单浮层 / Whether any barrier or menu overlay entry is allocated.
-  bool get hasActiveEntries => _barrierEntry != null || _menuEntry != null;
+  bool get hasActiveEntries => _barrierEntry != null || _menuController.hasMenuEntry;
 
   /// 递增会话令牌以作废挂起的异步回调 / Advances [_sessionToken] to invalidate stale async callbacks.
   void invalidateSession() {
     _sessionToken++;
+    _menuController.invalidate();
   }
 
   /// 获取目标 [OverlayState] / Resolves target [OverlayState] respecting `useRootOverlay`.
@@ -199,7 +197,7 @@ class SelectableOverlayCoordinator {
   /// - Overlay 局部坐标 / Offset in overlay coordinates.
   Offset _globalToOverlay(Offset global) => _overlayRenderBox()?.globalToLocal(global) ?? global;
 
-  /// 判断全局坐标 [globalPosition] 是否落在宿主可选择文本矩形范围内（避免三击选段或选区内重选被透明遮罩误关闭）。
+  /// 判断全局坐标 [globalPosition] 是否落在宿主可选择文本矩形范围内。
   ///
   /// Returns `true` if [globalPosition] lies inside the host text widget's global bounds so in-text taps and triple-clicks are not dismissed by the barrier.
   ///
@@ -230,9 +228,7 @@ class SelectableOverlayCoordinator {
           child: GestureDetector(
             behavior: HitTestBehavior.translucent,
             onTapUp: (TapUpDetails details) {
-              if (!_isPointInsideText(details.globalPosition)) {
-                onHideRequested();
-              }
+              if (!_isPointInsideText(details.globalPosition)) onHideRequested();
             },
             child: const SizedBox.expand(),
           ),
@@ -344,126 +340,9 @@ class SelectableOverlayCoordinator {
     overlay.insert(_magnifierEntry!);
   }
 
-  /// 插入可选择文本定位菜单浮层，捕获宿主主题链并注入干净的 `DefaultTextStyle` / Inserts the positioned menu overlay with captured themes and clean `DefaultTextStyle`.
-  void showMenu() {
-    removeMenuEntry();
-    if (!isMounted() || getSelection().isCollapsed) return;
-    final OverlayState? overlay = _maybeTargetOverlay();
-    if (overlay == null) return;
-
-    final int sessionToken = _sessionToken;
-    final int menuToken = ++_menuToken;
-    final ChatContextMenuAnimationConfig animConfig = getWidget().animationConfig;
-    final AnimationController controller = AnimationController(
-      vsync: vsync,
-      duration: animConfig.resolvedDuration,
-      reverseDuration: animConfig.resolvedReverseDuration,
-    );
-    _menuAnimationController = controller;
-    _menuSize = null;
-    final CapturedThemes capturedThemes = InheritedTheme.capture(
-      from: getContext(),
-      to: overlay.context,
-    );
-
-    _menuEntry = OverlayEntry(
-      builder: (BuildContext _) {
-        final AnimationController? activeController = _menuAnimationController;
-        final TextSelection selection = getSelection();
-        if (!isMounted() ||
-            !isActive() ||
-            sessionToken != _sessionToken ||
-            menuToken != _menuToken ||
-            selection.isCollapsed ||
-            activeController == null) {
-          return const SizedBox.shrink();
-        }
-        final ChatSelectableText w = getWidget();
-        final ChatContextMenuThemeData theme = ChatContextMenuTheme.resolve(getContext());
-        final ChatContextMenuStyle menuStyle = w.menuStyle;
-        final Color bgColor = menuStyle.backgroundColor ?? theme.surfaceColor;
-        final BorderRadius radius = menuStyle.borderRadius ?? theme.borderRadius;
-        final List<BoxShadow> shadows = menuStyle.shadows ?? theme.shadows;
-        final Widget? customContent = buildCustomContent();
-        final List<ChatContextMenuAction>? actions = customContent == null
-            ? resolveActions()
-            : null;
-        final Size? measured = _menuSize;
-
-        final Widget menuWidget = measured == null
-            ? Positioned(
-                left: -9999,
-                top: -9999,
-                child: Opacity(
-                  opacity: 0,
-                  child: KeyedSubtree(
-                    key: _menuMeasureKey,
-                    child: ChatContextMenuCompositeSheet(
-                      actions: actions,
-                      reactions: w.reactions,
-                      panelLayout: w.panelLayout,
-                      gridCrossAxisCount: w.gridCrossAxisCount,
-                      onMoreReactionsTap: w.onMoreReactionsTap,
-                      customContent: customContent,
-                      onDismiss: onHideRequested,
-                      style: menuStyle,
-                      resolvedBackgroundColor: bgColor,
-                      resolvedBorderRadius: radius,
-                      resolvedShadows: shadows,
-                    ),
-                  ),
-                ),
-              )
-            : SelectablePositionedMenu(
-                engine: engine,
-                selection: selection,
-                textOverlayOffset: _getTextOverlayOffset(),
-                pointerOverlayPosition: getActivationGlobalPosition() != null
-                    ? _globalToOverlay(getActivationGlobalPosition()!)
-                    : null,
-                overlaySize: _overlayRenderBox()?.size,
-                handleSize: w.selectionStyle.handleSize,
-                menuSize: measured,
-                actions: actions,
-                reactions: w.reactions,
-                panelLayout: w.panelLayout,
-                gridCrossAxisCount: w.gridCrossAxisCount,
-                onMoreReactionsTap: w.onMoreReactionsTap,
-                customContent: customContent,
-                onDismiss: onHideRequested,
-                animation: activeController,
-                animationConfig: w.animationConfig,
-                style: menuStyle,
-                resolvedBackgroundColor: bgColor,
-                resolvedBorderRadius: radius,
-                resolvedShadows: shadows,
-              );
-
-        return capturedThemes.wrap(
-          ChatContextMenuTheme(
-            data: theme,
-            child: DefaultTextStyle.merge(
-              style: theme.resolvedDefaultTextStyle,
-              child: menuWidget,
-            ),
-          ),
-        );
-      },
-    );
-
-    overlay.insert(_menuEntry!);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!isMounted() || sessionToken != _sessionToken || menuToken != _menuToken || !isActive()) {
-        return;
-      }
-      final RenderBox? renderBox = _menuMeasureKey.currentContext?.findRenderObject() as RenderBox?;
-      if (renderBox != null && renderBox.hasSize) {
-        _menuSize = renderBox.size;
-        _safeMarkNeedsBuild(_menuEntry);
-        _menuAnimationController?.forward();
-      }
-    });
-  }
+  /// 插入定位菜单浮层 / Inserts the positioned menu overlay.
+  void showMenu() =>
+      _menuController.showMenu(sessionToken: _sessionToken, getSessionToken: () => _sessionToken);
 
   /// 通知两端手柄浮层重建 / Requests rebuild of both handle overlay entries.
   void updateHandles() {
@@ -472,23 +351,18 @@ class SelectableOverlayCoordinator {
   }
 
   /// 通知菜单浮层重建 / Requests rebuild of the menu overlay entry.
-  void updateMenu() => _safeMarkNeedsBuild(_menuEntry);
+  void updateMenu() => _menuController.updateMenu();
 
   /// 播放菜单退场动画后执行 [onComplete] / Reverses menu animation before calling [onComplete].
   ///
   /// **参数 / Parameters:**
   /// - [onComplete]: 退场完成后执行的清理回调 / Cleanup callback after dismissal finishes.
   void hideMenuWithAnimation(VoidCallback onComplete) {
-    final AnimationController? controller = _menuAnimationController;
-    final int token = _sessionToken;
-    if (controller != null && controller.value > 0 && controller.duration != Duration.zero) {
-      controller.reverse().then((_) {
-        if (!isMounted() || token != _sessionToken) return;
-        onComplete();
-      });
-    } else {
-      onComplete();
-    }
+    _menuController.hideMenuWithAnimation(
+      sessionToken: _sessionToken,
+      getSessionToken: () => _sessionToken,
+      onComplete: onComplete,
+    );
   }
 
   /// 移除放大镜浮层 / Removes the magnifier overlay entry.
@@ -506,21 +380,15 @@ class SelectableOverlayCoordinator {
   }
 
   /// 销毁菜单动画控制器并移除菜单浮层 / Disposes menu animation controller and removes menu overlay.
-  void removeMenuEntry() {
-    _menuAnimationController?.dispose();
-    _menuAnimationController = null;
-    _safeRemoveEntry(_menuEntry);
-    _menuEntry = null;
-    _menuSize = null;
-  }
+  void removeMenuEntry() => _menuController.removeMenuEntry();
 
   /// 一次性安全清理全部浮层并作废令牌 / Safely removes all overlays and invalidates session token.
   void removeAll() {
     _sessionToken++;
-    _menuToken++;
+    _menuController.invalidate();
     removeHandleEntries();
     removeMagnifierEntry();
-    removeMenuEntry();
+    _menuController.removeMenuEntry();
     _safeRemoveEntry(_barrierEntry);
     _barrierEntry = null;
   }

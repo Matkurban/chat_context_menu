@@ -5,7 +5,6 @@ import 'package:chat_context_menu/src/controllers/chat_context_menu_group_contro
 import 'package:chat_context_menu/src/enums/chat_context_menu_panel_layout.dart';
 import 'package:chat_context_menu/src/gesture/menu_lazy_gesture_dispatcher.dart';
 import 'package:chat_context_menu/src/gesture/menu_trigger_listener.dart';
-import 'package:chat_context_menu/src/layout/anchor_viewport_clipper.dart';
 import 'package:chat_context_menu/src/models/chat_context_menu_action.dart';
 import 'package:chat_context_menu/src/models/chat_context_menu_animation_config.dart';
 import 'package:chat_context_menu/src/models/chat_context_menu_barrier_style.dart';
@@ -13,8 +12,7 @@ import 'package:chat_context_menu/src/models/chat_context_menu_reaction.dart';
 import 'package:chat_context_menu/src/models/chat_context_menu_style.dart';
 import 'package:chat_context_menu/src/models/chat_context_menu_trigger_config.dart';
 import 'package:chat_context_menu/src/route/chat_context_route.dart';
-import 'package:chat_context_menu/src/theme/chat_context_menu_theme.dart';
-import 'package:chat_context_menu/src/theme/chat_context_menu_theme_data.dart';
+import 'package:chat_context_menu/src/route/chat_context_route_factory.dart';
 import 'package:chat_context_menu/src/typedefs/chat_context_menu_typedefs.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -23,7 +21,28 @@ import 'package:flutter/widgets.dart';
 ///
 /// Enterprise chat context menu widget with zero-intrusion gesture-arena wrapping, zero-allocation idle fast-path, page-level tag orchestration, built-in action panels & floating emoji reactions, directional arrows, frosted glass, and anchor barrier cutouts.
 class ChatContextMenu extends StatefulWidget {
-  /// 创建一个直接包裹 [child] 的上下文菜单组件 / Creates a [ChatContextMenu] wrapping [child] directly.
+  /// 创建一个直接包裹 [child] 的上下文菜单组件。
+  ///
+  /// Creates a [ChatContextMenu] wrapping [child] directly.
+  ///
+  /// **参数 / Parameters:**
+  /// - [key]: 可选组件键 / Optional widget key.
+  /// - [child]: 被零侵入包裹的锚点子组件 / Anchor child widget wrapped with zero intrusion.
+  /// - [actions]: 可选结构化预设操作项列表 / Optional structured built-in action items.
+  /// - [reactions]: 可选独立悬浮 Emoji 快速回应项列表 / Optional floating emoji reaction items.
+  /// - [panelLayout]: 预设操作面板排版样式 / Built-in action panel layout style.
+  /// - [gridCrossAxisCount]: 宫格布局每行列数 / Number of columns per row in grid layout.
+  /// - [onMoreReactionsTap]: 可选回应栏 `+` 更多按钮回调 / Optional callback for the `+` button on the reaction bar.
+  /// - [menuBuilder]: 可选自定义菜单内容构建器 / Optional custom menu content builder.
+  /// - [style]: 菜单外观、角标与定位样式配置 / Menu shell, arrow, and positioning style configuration.
+  /// - [barrierStyle]: 遮罩颜色、模糊、锚点镂空与激活缩放配置 / Barrier color, blur, anchor cutout, and active scale configuration.
+  /// - [animationConfig]: 菜单过渡动画配置 / Transition animation configuration.
+  /// - [triggerConfig]: 触发手势与竞技场优先级配置 / Gesture trigger and arena priority configuration.
+  /// - [tag]: 列表项唯一业务标识（配合 [groupController] 使用） / Lightweight business tag used with [groupController].
+  /// - [groupController]: 页面级单实例分组调度控制器 / Page-level shared group controller.
+  /// - [controller]: 可选单组件控制器（默认 `null`） / Optional single-widget controller (`null` by default).
+  /// - [onOpen]: 菜单打开时的回调 / Callback invoked when the menu opens.
+  /// - [onClose]: 菜单关闭时的回调 / Callback invoked when the menu closes.
   const ChatContextMenu({
     super.key,
     required Widget this._child,
@@ -48,7 +67,28 @@ class ChatContextMenu extends StatefulWidget {
          'Provide at least one of actions, reactions, or menuBuilder.',
        );
 
-  /// 兼容老版本三参构建器习惯的命名构造函数：`anchorBuilder(context, showMenu, hideMenu)` / Legacy 3-argument builder constructor.
+  /// 兼容老版本三参构建器习惯的命名构造函数：`anchorBuilder(context, showMenu, hideMenu)`。
+  ///
+  /// Legacy 3-argument builder constructor: `anchorBuilder(context, showMenu, hideMenu)`.
+  ///
+  /// **参数 / Parameters:**
+  /// - [key]: 可选组件键 / Optional widget key.
+  /// - [anchorBuilder]: 三参锚点构建器回调 / 3-argument anchor builder callback.
+  /// - [actions]: 可选结构化预设操作项列表 / Optional structured built-in action items.
+  /// - [reactions]: 可选独立悬浮 Emoji 快速回应项列表 / Optional floating emoji reaction items.
+  /// - [panelLayout]: 预设操作面板排版样式 / Built-in action panel layout style.
+  /// - [gridCrossAxisCount]: 宫格布局每行列数 / Number of columns per row in grid layout.
+  /// - [onMoreReactionsTap]: 可选回应栏 `+` 更多按钮回调 / Optional callback for the `+` button on the reaction bar.
+  /// - [menuBuilder]: 可选自定义菜单内容构建器 / Optional custom menu content builder.
+  /// - [style]: 菜单外观、角标与定位样式配置 / Menu shell, arrow, and positioning style configuration.
+  /// - [barrierStyle]: 遮罩颜色、模糊、锚点镂空与激活缩放配置 / Barrier color, blur, anchor cutout, and active scale configuration.
+  /// - [animationConfig]: 菜单过渡动画配置 / Transition animation configuration.
+  /// - [triggerConfig]: 触发手势与竞技场优先级配置（默认禁用自动手势） / Gesture trigger config (automatic gestures disabled by default).
+  /// - [tag]: 列表项唯一业务标识（配合 [groupController] 使用） / Lightweight business tag used with [groupController].
+  /// - [groupController]: 页面级单实例分组调度控制器 / Page-level shared group controller.
+  /// - [controller]: 可选单组件控制器（默认 `null`） / Optional single-widget controller (`null` by default).
+  /// - [onOpen]: 菜单打开时的回调 / Callback invoked when the menu opens.
+  /// - [onClose]: 菜单关闭时的回调 / Callback invoked when the menu closes.
   const ChatContextMenu.builder({
     super.key,
     required ContextMenuAnchorBuilder this._anchorBuilder,
@@ -212,6 +252,9 @@ class _ChatContextMenuState extends State<ChatContextMenu> implements ChatContex
   }
 
   /// 将底层按压事件交给懒加载分发器 / Forwards raw pointer-down events to [_gestureDispatcher].
+  ///
+  /// **参数 / Parameters:**
+  /// - [event]: 原始指针按下事件 / Raw pointer-down event.
   void _handleTriggerPointerDown(PointerDownEvent event) {
     final MenuLazyGestureDispatcher dispatcher = _gestureDispatcher ??= MenuLazyGestureDispatcher(
       debugOwner: this,
@@ -245,56 +288,13 @@ class _ChatContextMenuState extends State<ChatContextMenu> implements ChatContex
       HapticFeedback.lightImpact();
     }
 
-    final RenderObject? overlayRenderObject = navigator.overlay?.context.findRenderObject();
-    final RenderBox? overlayBox = overlayRenderObject is RenderBox ? overlayRenderObject : null;
-    final Rect widgetRect = AnchorViewportClipper.clipForHole(
+    final ChatContextRoute<Object?> route = ChatContextRouteFactory.createRoute(
       context: context,
-      anchorRect: renderBox.localToGlobal(Offset.zero, ancestor: overlayBox) & renderBox.size,
-      anchorRenderBox: renderBox,
-      overlayBox: overlayBox,
-    );
-
-    final Offset? effectivePointerGlobal =
-        pointerGlobalPosition ?? _gestureDispatcher?.lastPointerDown;
-    final Offset? pointerInOverlay = effectivePointerGlobal == null
-        ? null
-        : (overlayBox?.globalToLocal(effectivePointerGlobal) ?? effectivePointerGlobal);
-    final Rect? pointerRect = pointerInOverlay != null
-        ? Rect.fromCenter(center: pointerInOverlay, width: 1, height: 1)
-        : null;
-
-    final ChatContextMenuThemeData theme = ChatContextMenuTheme.resolve(context);
-    final CapturedThemes capturedThemes = InheritedTheme.capture(
-      from: context,
-      to: navigator.overlay?.context ?? navigator.context,
-    );
-    final Widget? customContent = widget.menuBuilder == null
-        ? null
-        : Builder(
-            builder: (BuildContext menuContext) =>
-                widget.menuBuilder!(menuContext, _hideMenuFromBuilder),
-          );
-
-    final ChatContextRoute<Object?> route = ChatContextRoute<Object?>(
-      widgetRect: widgetRect,
-      themeData: theme,
-      capturedThemes: capturedThemes,
-      actions: widget.actions,
-      reactions: widget.reactions,
-      panelLayout: widget.panelLayout,
-      gridCrossAxisCount: widget.gridCrossAxisCount,
-      onMoreReactionsTap: widget.onMoreReactionsTap,
-      customContent: customContent,
+      renderBox: renderBox,
+      navigator: navigator,
+      widget: widget,
+      pointerGlobalPosition: pointerGlobalPosition ?? _gestureDispatcher?.lastPointerDown,
       onDismiss: _hideMenuFromBuilder,
-      style: widget.style,
-      barrierStyle: widget.barrierStyle,
-      animationConfig: widget.animationConfig,
-      resolvedBackgroundColor: widget.style.backgroundColor ?? theme.surfaceColor,
-      resolvedBorderRadius: widget.style.borderRadius ?? theme.borderRadius,
-      resolvedShadows: widget.style.shadows ?? theme.shadows,
-      resolvedBarrierColor: widget.barrierStyle.barrierColor ?? theme.barrierColor,
-      pointerRect: pointerRect,
-      requestFocus: widget.triggerConfig.requestFocus,
     );
 
     _route = route;
@@ -336,6 +336,9 @@ class _ChatContextMenuState extends State<ChatContextMenu> implements ChatContex
   void clearSelection() => dismiss();
 
   /// 更新打开状态并同步至控制器 / Updates [_isOpen], drives optional anchor scaling, and notifies controllers.
+  ///
+  /// **参数 / Parameters:**
+  /// - [open]: 最新的打开状态 / Updated open state.
   void _setOpenState(bool open) {
     if (_isOpen == open) return;
     if (widget.barrierStyle.activeAnchorScale != 1.0) {

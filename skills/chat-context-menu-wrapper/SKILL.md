@@ -10,7 +10,7 @@ description: >-
 # ChatContextMenu (v5.0.0)
 
 Import only the barrel. Never import `package:chat_context_menu/src/...`.
-`lib/` has **zero third-party dependencies** (`package:flutter/widgets.dart` only).
+`lib/` is built on `package:flutter/widgets.dart` with official `CupertinoIcons` (`package:cupertino_ui/cupertino_ui.dart` / `cupertino_icons`) and **zero `material_ui` dependency**.
 
 ```dart
 import 'package:chat_context_menu/chat_context_menu.dart';
@@ -33,8 +33,8 @@ and shared config/enum/shape types. For selectable rich text, use
 * **Manual trigger mode**: Use `ChatContextMenu.builder(anchorBuilder: (context, showMenu, hideMenu) => ..., menuBuilder: ...)` when you want to invoke `showMenu` / `hideMenu` manually.
 * **Built-in panels & reactions**: Pass `actions: List<ChatContextMenuAction>` (supports `subActions` drill-down, `badge`, `shortcutLabel`, `isDestructive`) and/or `reactions: List<ChatContextMenuReaction>`, or pass `menuBuilder` for fully custom content.
 * **Barrier cutout & frosted glass**: Configure `barrierStyle: ChatContextMenuBarrierStyle(barrierColor: ..., excludeAnchorFromBarrier: true, barrierAnchorBorderRadius: ..., barrierBlurSigma: ..., activeAnchorScale: ...)` and `style: ChatContextMenuStyle(backdropBlurSigma: ...)`.
-* **Nested Navigator / clipped desktop pane**: Pass `useRootNavigator: true`.
-* **Animation**: Configure `animationConfig: ChatContextMenuAnimationConfig(animationStyle: ..., transitionDuration: ..., transitionsBuilder: ...)`.
+* **Nested Navigator / clipped desktop pane**: Pass `triggerConfig: const ChatContextMenuTriggerConfig(useRootNavigator: true)`.
+* **Animation**: Configure `animationConfig: ChatContextMenuAnimationConfig(animationStyle: ..., duration: ..., transitionsBuilder: ...)`.
 
 ## Examples
 

@@ -10,7 +10,7 @@
 
 - **零侵入包裹 Button 与嵌套手势冲突根治**：直接用 `ChatContextMenu(child: AnyButtonOrBubble)` 包裹 `ElevatedButton`、`IconButton`、`InkWell` 或内嵌语音按钮的气泡，无需修改子组件代码。底层通过自定义 `RenderProxyBox`（`RenderMenuTriggerBox`）精确控制手势竞技场入场顺序，支持 `ChatContextMenuChildHitBehavior.menuFirst` / `childFirst` 以及嵌套菜单自动让位给最内层。
 - **万级聊天列表零闲置内存开销（Lazy-On-Demand）**：未激活的列表项**零 `Controller`、零 `GestureRecognizer`、零 `TextPainter`、零 `CompositedTransformTarget`（GPU `LeaderLayer`）、零 `FocusNode`/`Shortcuts`、零 `AnimationController`**；仅在用户真正按压/选中某条消息时按需创建，关闭立即释放。
-- **页面级单实例 `ChatContextMenuGroupController`**：整页 `ListView.builder` 只需 1 个控制器，通过轻量业务 `tag`（如消息 ID）统一调度 `showMenu(tag)` / `hideMenu()` / `isOpen(tag)`，仅维持可见挂载项的 `O(visible)` 注册表。
+- **页面级单实例 `ChatContextMenuGroupController`**：整页 `ListView.builder` 只需 1 个控制器，通过轻量业务 `tag`（如消息 ID）统一调度 `showMenu(tag)` / `hideActive()` / `activeTag`，仅维持可见挂载项的 `O(visible)` 注册表。
 - **开箱即用的企业级 IM 套件**：
   - `ChatContextMenuTheme`（`InheritedTheme`）自动适配系统亮暗主题，并结合 `InheritedTheme.capture` 与干净的 `DefaultTextStyle` 隔离彻底消除纯 `WidgetsApp` 黄色双下划线。
   - 内置 `ChatContextMenuPanel`（`grid` 宫格、`verticalList` 纵向列表、`horizontalBar` 横向工具栏），统一使用官方 `CupertinoIcons`，支持角标、快捷键提示、危险操作配色及 `subActions` 二级子菜单下钻。
@@ -117,7 +117,7 @@ ListView.builder(
 
 // 随时按 tag 远程打开或关闭指定消息菜单：
 _groupController.showMenu('msg_42');
-_groupController.hideMenu();
+_groupController.hideActive();
 ```
 
 ### 3. 手动触发模式（`ChatContextMenu.builder`）
@@ -156,7 +156,7 @@ ChatSelectableText.rich(
   ) {
     return ChatContextMenuPanel(
       layout: ChatContextMenuPanelLayout.horizontalBar,
-      onCloseMenu: hideMenu,
+      onDismiss: hideMenu,
       actions: <ChatContextMenuAction>[
         ChatContextMenuAction(label: '复制', onPressed: () => copy(selectedText)),
         ChatContextMenuAction(label: '全选', autoDismiss: false, onPressed: selectAll),
@@ -170,8 +170,8 @@ ChatSelectableText.rich(
 
 ```dart
 ChatContextMenuTheme(
-  data: ChatContextMenuThemeData.dark(
-    style: const ChatContextMenuStyle(backdropBlurSigma: 18),
+  data: ChatContextMenuThemeData.dark().copyWith(
+    borderRadius: const BorderRadius.all(Radius.circular(14)),
   ),
   child: MyApp(),
 )

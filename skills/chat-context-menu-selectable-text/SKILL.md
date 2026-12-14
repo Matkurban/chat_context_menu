@@ -67,7 +67,7 @@ ChatSelectableText.rich(
   ) {
     return ChatContextMenuPanel(
       layout: ChatContextMenuPanelLayout.horizontalBar,
-      onCloseMenu: hideMenu,
+      onDismiss: hideMenu,
       actions: <ChatContextMenuAction>[
         ChatContextMenuAction(
           label: 'Copy',

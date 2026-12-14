@@ -1,4 +1,5 @@
 import 'package:chat_context_menu/src/controllers/chat_context_menu_active_client.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 /// 聊天列表页面级单实例分组调度控制器，通过轻量业务 `tag`（如 `message.id`）统一控制万级列表中的所有菜单与可选择文本，内存恒定为 `O(当前屏幕可见挂载数)`。
@@ -83,15 +84,27 @@ class ChatContextMenuGroupController extends ChangeNotifier {
   /// **参数 / Parameters:**
   /// - [tag]: 列表项唯一标识 / Unique business tag.
   /// - [isActive]: 最新激活状态 / Latest active state.
-  void notifyActiveStateChanged(Object tag, bool isActive) {
+  /// - [notify]: 是否通知监听者（在 `deactivate`/`dispose` 锁树期传 `false`） / Whether to notify listeners (pass `false` during `deactivate`/`dispose`).
+  void notifyActiveStateChanged(Object tag, bool isActive, {bool notify = true}) {
     if (_isDisposed) return;
+    bool changed = false;
     if (isActive) {
-      if (_activeTag == tag) return;
-      _activeTag = tag;
-      notifyListeners();
+      if (_activeTag != tag) {
+        _activeTag = tag;
+        changed = true;
+      }
     } else if (_activeTag == tag) {
       _activeTag = null;
-      notifyListeners();
+      changed = true;
+    }
+    if (changed && notify) {
+      if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!_isDisposed) notifyListeners();
+        });
+      } else {
+        notifyListeners();
+      }
     }
   }
 
