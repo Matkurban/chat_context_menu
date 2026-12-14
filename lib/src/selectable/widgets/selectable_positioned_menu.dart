@@ -4,6 +4,7 @@ import 'package:chat_context_menu/src/enums/arrow_horizontal_direction.dart';
 import 'package:chat_context_menu/src/enums/arrow_vertical_direction.dart';
 import 'package:chat_context_menu/src/enums/chat_context_menu_animation_style.dart';
 import 'package:chat_context_menu/src/enums/chat_context_menu_panel_layout.dart';
+import 'package:chat_context_menu/src/enums/chat_context_menu_submenu_mode.dart';
 import 'package:chat_context_menu/src/enums/chat_context_menu_position_mode.dart';
 import 'package:chat_context_menu/src/layout/menu_position_calculator.dart';
 import 'package:chat_context_menu/src/models/chat_context_menu_action.dart';
@@ -41,6 +42,7 @@ class SelectablePositionedMenu extends StatelessWidget {
   /// - [actions]: 可选的结构化操作项列表 / Optional structured action items.
   /// - [reactions]: 可选的 Emoji 快速回应项列表 / Optional quick emoji reactions.
   /// - [panelLayout]: 预设操作面板排版样式 / Built-in action panel layout style.
+  /// - [submenuMode]: 可选二级子菜单呈现模式；为 `null` 时继承主题 / Optional submenu presentation mode; inherits theme when null.
   /// - [gridCrossAxisCount]: 宫格布局每行列数；为 `null` 时继承主题 / Number of columns in grid layout; inherits theme when null.
   /// - [onMoreReactionsTap]: 可选的回应栏 `+` 回调 / Optional `+` callback on the reaction bar.
   /// - [customContent]: 可选的自定义菜单主体组件 / Optional custom menu body widget.
@@ -63,6 +65,7 @@ class SelectablePositionedMenu extends StatelessWidget {
     this.actions,
     this.reactions,
     this.panelLayout = ChatContextMenuPanelLayout.horizontalBar,
+    this.submenuMode,
     this.gridCrossAxisCount,
     this.onMoreReactionsTap,
     this.customContent,
@@ -104,6 +107,9 @@ class SelectablePositionedMenu extends StatelessWidget {
 
   /// 预设操作面板排版样式 / Built-in action panel layout style.
   final ChatContextMenuPanelLayout panelLayout;
+
+  /// 可选二级子菜单呈现模式 / Optional submenu presentation mode.
+  final ChatContextMenuSubmenuMode? submenuMode;
 
   /// 宫格每行列数 / Number of grid columns per row.
   final int? gridCrossAxisCount;
@@ -282,6 +288,7 @@ class SelectablePositionedMenu extends StatelessWidget {
       actions: actions,
       reactions: reactions,
       panelLayout: panelLayout,
+      submenuMode: submenuMode,
       gridCrossAxisCount: gridCrossAxisCount,
       onMoreReactionsTap: onMoreReactionsTap,
       customContent: customContent,

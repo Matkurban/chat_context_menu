@@ -1,6 +1,8 @@
 import 'package:chat_context_menu/src/enums/arrow_horizontal_direction.dart';
 import 'package:chat_context_menu/src/enums/arrow_vertical_direction.dart';
 import 'package:chat_context_menu/src/enums/chat_context_menu_panel_layout.dart';
+import 'package:chat_context_menu/src/enums/chat_context_menu_submenu_mode.dart';
+import 'package:chat_context_menu/src/models/cascading_submenu_shell_style.dart';
 import 'package:chat_context_menu/src/models/chat_context_menu_action.dart';
 import 'package:chat_context_menu/src/models/chat_context_menu_reaction.dart';
 import 'package:chat_context_menu/src/models/chat_context_menu_style.dart';
@@ -26,6 +28,7 @@ class ChatContextMenuCompositeSheet extends StatelessWidget {
   /// - [reactions]: 可选的 Emoji 快速回应项列表 / Optional quick reaction items.
   /// - [panelLayout]: 预设操作面板排版样式 / Built-in action panel layout style.
   /// - [gridCrossAxisCount]: 可选宫格布局每行列数；为空时继承 `panelTheme.gridCrossAxisCount` / Optional grid columns; inherits `panelTheme` when null.
+  /// - [submenuMode]: 可选二级子菜单呈现模式；为空时继承 `panelTheme.submenuMode` / Optional submenu presentation mode; inherits `panelTheme` when null.
   /// - [onMoreReactionsTap]: 可选的回应栏 `+` 更多回调 / Optional `+` callback on the reaction bar.
   /// - [customContent]: 可选的自定义菜单内容组件（存在时替代预设操作面板） / Optional custom content widget displayed instead of the default panel.
   /// - [onDismiss]: 关闭菜单回调 / Callback invoked to dismiss the menu.
@@ -46,6 +49,7 @@ class ChatContextMenuCompositeSheet extends StatelessWidget {
     this.reactions,
     this.panelLayout = ChatContextMenuPanelLayout.grid,
     this.gridCrossAxisCount,
+    this.submenuMode,
     this.onMoreReactionsTap,
     this.customContent,
     this.onDismiss,
@@ -73,6 +77,9 @@ class ChatContextMenuCompositeSheet extends StatelessWidget {
 
   /// 可选宫格每行列数 / Optional number of grid columns per row.
   final int? gridCrossAxisCount;
+
+  /// 可选二级子菜单呈现模式 / Optional submenu presentation mode.
+  final ChatContextMenuSubmenuMode? submenuMode;
 
   /// 回应栏 `+` 更多按钮回调 / Optional callback for the `+` button on the reaction bar.
   final VoidCallback? onMoreReactionsTap;
@@ -119,7 +126,24 @@ class ChatContextMenuCompositeSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ChatContextMenuThemeData theme = ChatContextMenuTheme.resolve(context);
+    final ChatContextMenuStyle? shellStyle = style;
     final bool hasReactions = reactions != null && reactions!.isNotEmpty;
+    final Color effectiveBg = resolvedBackgroundColor ?? theme.surfaceColor;
+    final BorderRadius effectiveRadius =
+        resolvedBorderRadius ?? shellStyle?.borderRadius ?? theme.borderRadius;
+    final List<BoxShadow> effectiveShadows = resolvedShadows ?? theme.shadows;
+
+    final CascadingSubmenuShellStyle submenuShellStyle = CascadingSubmenuShellStyle(
+      backgroundColor: effectiveBg,
+      borderRadius: effectiveRadius,
+      border: shellStyle?.border,
+      padding: shellStyle?.padding,
+      shadows: effectiveShadows,
+      backdropBlurSigma: shellStyle?.backdropBlurSigma,
+      horizontalMargin: shellStyle?.horizontalMargin,
+      topPadding: shellStyle?.topPadding,
+    );
+
     final Widget? rawBody =
         customContent ??
         ((actions != null && actions!.isNotEmpty)
@@ -127,24 +151,24 @@ class ChatContextMenuCompositeSheet extends StatelessWidget {
                 actions: actions!,
                 layout: panelLayout,
                 gridCrossAxisCount: gridCrossAxisCount,
+                submenuMode: submenuMode,
+                submenuShellStyle: submenuShellStyle,
                 sizeAlignment: panelSizeAlignment,
                 submenuTransitionBuilder: submenuTransitionBuilder,
                 onDismiss: onDismiss,
               )
             : null);
 
-    final ChatContextMenuStyle? shellStyle = style;
     final Widget? body = rawBody == null
         ? null
         : (shellStyle == null
               ? rawBody
               : ChatContextMenuShell(
-                  backgroundColor: resolvedBackgroundColor ?? theme.surfaceColor,
-                  borderRadius:
-                      resolvedBorderRadius ?? shellStyle.borderRadius ?? theme.borderRadius,
+                  backgroundColor: effectiveBg,
+                  borderRadius: effectiveRadius,
                   border: shellStyle.border,
                   padding: shellStyle.padding,
-                  shadows: resolvedShadows ?? theme.shadows,
+                  shadows: effectiveShadows,
                   backdropBlurSigma: shellStyle.backdropBlurSigma,
                   arrowOffset: arrowOffset,
                   verticalArrowDirection: verticalArrowDirection,

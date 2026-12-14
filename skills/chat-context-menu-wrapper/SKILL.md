@@ -31,9 +31,9 @@ and shared config/enum/shape types. For selectable rich text, use
   * Use `ChatContextMenuTriggerConfig.tap()` when wrapping a tap-triggered `IconButton` in an `AppBar`.
 * **10,000+ chat lists (zero idle memory)**: Never create per-item `ChatContextMenuController` instances inside `ListView.builder`. Use a single page-level `ChatContextMenuGroupController` and pass `tag: message.id` + `groupController: _groupController` on each `ChatContextMenu`.
 * **Manual trigger mode**: Use `ChatContextMenu.builder(anchorBuilder: (context, showMenu, hideMenu) => ..., menuBuilder: ...)` when you want to invoke `showMenu` / `hideMenu` manually.
-* **Built-in panels & reactions**: Pass `actions: List<ChatContextMenuAction>` (supports `subActions` drill-down with smooth `AnimatedSize` + directional slide/fade and near-edge zero-drift pinning, `badge`, `shortcutLabel`, `isDestructive`) and/or `reactions: List<ChatContextMenuReaction>`, or pass `menuBuilder` for fully custom content.
+* **Built-in panels, cascading & inline submenus**: Pass `actions: List<ChatContextMenuAction>` (supports `subActions`, `badge`, `shortcutLabel`, `isDestructive`) and/or `reactions: List<ChatContextMenuReaction>`. Control submenu style globally via `panelTheme.submenuMode` or per widget via `submenuMode: ChatContextMenuSubmenuMode` (`adaptive` default at `600.0` breakpoint: desktop/wide uses lateral `cascading` floating cards with hover debounce, auto left/right flip & multi-level nesting; narrow/mobile uses `inline` immediate-shrink `AnimatedSize` + directional slide/fade + near-edge zero-drift pinning).
 * **Global 5-domain sub-themes**: Customize defaults globally via `ChatContextMenuThemeData` sub-themes (`shellTheme`, `panelTheme`, `reactionTheme`, `motionTheme`, `selectionTheme`); nullable widget/style parameters fall back to theme defaults and override them when provided.
-* **Barrier cutout & frosted glass**: Configure `barrierStyle: ChatContextMenuBarrierStyle(barrierColor: ..., excludeAnchorFromBarrier: true, barrierAnchorBorderRadius: ..., barrierBlurSigma: ..., activeAnchorScale: ...)` and `style: ChatContextMenuStyle(backdropBlurSigma: ...)`.
+* **Barrier cutout, render-layer anchor scale & frosted glass**: Configure `barrierStyle: ChatContextMenuBarrierStyle(barrierColor: ..., excludeAnchorFromBarrier: true, barrierAnchorBorderRadius: ..., barrierBlurSigma: ..., activeAnchorScale: 1.0)` and `style: ChatContextMenuStyle(backdropBlurSigma: ...)`. Non-`1.0` `activeAnchorScale` scales in `RenderMenuTriggerBox` without unmounting `child` and stays 0px-aligned with the barrier cutout.
 * **Nested Navigator / clipped desktop pane**: Pass `triggerConfig: const ChatContextMenuTriggerConfig(useRootNavigator: true)`.
 * **Animation**: Configure `animationConfig: ChatContextMenuAnimationConfig(animationStyle: ..., duration: ..., transitionsBuilder: ..., submenuTransitionBuilder: ...)`.
 
@@ -56,7 +56,7 @@ ListView.builder(
         barrierColor: Color(0x52000000),
         excludeAnchorFromBarrier: true,
         barrierAnchorBorderRadius: BorderRadius.all(Radius.circular(14)),
-        activeAnchorScale: 0.97,
+        activeAnchorScale: 1.0,
       ),
       animationConfig: const ChatContextMenuAnimationConfig(
         animationStyle: ChatContextMenuAnimationStyle.cupertinoSheet,

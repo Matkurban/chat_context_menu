@@ -67,7 +67,7 @@ ChatContextMenu(
     barrierColor: Color(0x52000000),
     excludeAnchorFromBarrier: true,
     barrierAnchorBorderRadius: BorderRadius.all(Radius.circular(14)),
-    activeAnchorScale: 0.97,
+    activeAnchorScale: 1.0, // Set < 1.0 (e.g. 0.96) for render-layer synced anchor & cutout scaling
   ),
   animationConfig: const ChatContextMenuAnimationConfig(
     animationStyle: ChatContextMenuAnimationStyle.cupertinoSheet,
@@ -200,9 +200,10 @@ ChatContextMenuTheme(
 )
 ```
 
-### 6. Submenu Transitions & Anchor Near-Edge Pinning
+### 6. Submenu Modes (`adaptive` / `cascading` / `inline`), Synced Morphing & Anchor Scaling
 
-Nested `subActions` automatically morph container dimensions via `AnimatedSize` with direction-aware RTL-safe slide/fade (`AnimatedSwitcher`) and pin to the anchor's nearest viewport edge so menus never drift or cover the bubble while expanding. Override the transition globally via `ChatContextMenuMotionThemeData.submenuTransitionBuilder` or per widget via `ChatContextMenuAnimationConfig.submenuTransitionBuilder`.
+- **Submenu presentation (`ChatContextMenuSubmenuMode`)**: Configure globally via `ChatContextMenuPanelThemeData.submenuMode` (default `adaptive`, breakpoint `600.0`) or per widget via `submenuMode`. On wide/desktop viewports (`cascading`), parent menus stay visible while arrowless rounded submenus cascade laterally (`A → B → C`) with desktop hover debounce, viewport left/right auto-flipping, and sequential `Escape` closing. On compact/mobile viewports (`inline`), `subActions` drill down in place with immediate `t = 0ms` `AnimatedSize` morphing, directional RTL-safe slide/fade, and near-edge zero-drift pinning.
+- **Render-layer anchor & cutout scaling**: `activeAnchorScale` defaults to `1.0` (no unintended shrinking). When set to `!= 1.0`, scaling is painted directly in `RenderMenuTriggerBox` (never unmounting `child`) and synchronized per frame with `HoleModalBarrier`, `HoleModalDismissScrim`, and menu anchor coordinates for zero-gap alignment.
 
 ## Key Configuration Objects
 

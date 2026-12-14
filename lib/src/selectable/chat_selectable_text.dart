@@ -3,6 +3,7 @@ import 'package:chat_context_menu/src/controllers/chat_context_menu_coordinator.
 import 'package:chat_context_menu/src/controllers/chat_context_menu_group_controller.dart';
 import 'package:chat_context_menu/src/controllers/chat_selectable_text_controller.dart';
 import 'package:chat_context_menu/src/enums/chat_context_menu_panel_layout.dart';
+import 'package:chat_context_menu/src/enums/chat_context_menu_submenu_mode.dart';
 import 'package:chat_context_menu/src/models/chat_context_menu_animation_config.dart';
 import 'package:chat_context_menu/src/models/chat_context_menu_reaction.dart';
 import 'package:chat_context_menu/src/models/chat_context_menu_style.dart';
@@ -70,6 +71,7 @@ class ChatSelectableText extends StatefulWidget {
     this.reactions,
     this.panelLayout = ChatContextMenuPanelLayout.horizontalBar,
     this.gridCrossAxisCount,
+    this.submenuMode,
     this.onMoreReactionsTap,
     this.menuStyle = const ChatContextMenuStyle(spacing: 0.0, topPadding: 0.0),
     this.selectionStyle = const ChatSelectableSelectionStyle(),
@@ -132,6 +134,7 @@ class ChatSelectableText extends StatefulWidget {
     this.reactions,
     this.panelLayout = ChatContextMenuPanelLayout.horizontalBar,
     this.gridCrossAxisCount,
+    this.submenuMode,
     this.onMoreReactionsTap,
     this.menuStyle = const ChatContextMenuStyle(spacing: 0.0, topPadding: 0.0),
     this.selectionStyle = const ChatSelectableSelectionStyle(),
@@ -196,6 +199,9 @@ class ChatSelectableText extends StatefulWidget {
 
   /// 宫格布局每行列数；为 `null` 时继承主题 `panelTheme.gridCrossAxisCount` / Grid column count when using grid layout; inherits `panelTheme.gridCrossAxisCount` when null.
   final int? gridCrossAxisCount;
+
+  /// 可选二级子菜单呈现模式；为 `null` 时继承主题 `panelTheme.submenuMode` / Optional submenu presentation mode; inherits `panelTheme.submenuMode` when null.
+  final ChatContextMenuSubmenuMode? submenuMode;
 
   /// 回应栏 `+` 按钮回调 / Optional `+` callback on the reaction bar.
   final VoidCallback? onMoreReactionsTap;

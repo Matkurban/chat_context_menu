@@ -3,6 +3,7 @@ import 'package:chat_context_menu/src/enums/arrow_vertical_direction.dart';
 import 'package:chat_context_menu/src/enums/chat_context_menu_animation_style.dart';
 import 'package:chat_context_menu/src/enums/chat_context_menu_panel_layout.dart';
 import 'package:chat_context_menu/src/enums/chat_context_menu_position_mode.dart';
+import 'package:chat_context_menu/src/enums/chat_context_menu_submenu_mode.dart';
 import 'package:chat_context_menu/src/layout/chat_context_menu_horizontal_layout.dart';
 import 'package:chat_context_menu/src/layout/chat_context_menu_vertical_layout.dart';
 import 'package:chat_context_menu/src/layout/hole_cutout_calculator.dart';
@@ -20,9 +21,9 @@ import 'package:chat_context_menu/src/theme/chat_context_menu_theme_data.dart';
 import 'package:chat_context_menu/src/widgets/chat_context_menu_composite_sheet.dart';
 import 'package:flutter/widgets.dart';
 
-/// 承载浮动上下文菜单的透明模态路由，支持分离双层悬浮回应栏、近边钉固双向角标定位、宿主主题链继承、遮罩锚点镂空、毛玻璃背景模糊与主题化过渡动画。
+/// 承载浮动上下文菜单的透明模态路由，支持分离双层悬浮回应栏、近边钉固双向角标定位、单源同步锚点缩放镂空、宿主主题链继承与主题化过渡动画。
 ///
-/// Transparent modal [PageRoute] hosting the floating context menu with split floating reaction bar, near-edge-pinned directional arrow placement, inherited theme capture, anchor barrier cutouts, backdrop blur, and theme-driven transitions.
+/// Transparent modal [PageRoute] hosting the floating context menu with split floating reaction bar, near-edge-pinned directional arrow placement, single-source synchronized anchor scaling & cutouts, inherited theme capture, and theme-driven transitions.
 class ChatContextRoute<T> extends PageRoute<T> {
   /// 创建一个上下文菜单路由。
   ///
@@ -42,6 +43,7 @@ class ChatContextRoute<T> extends PageRoute<T> {
   /// - [reactions]: 可选的 Emoji 快速回应项列表 / Optional quick emoji reaction items.
   /// - [panelLayout]: 预设操作面板排版样式 / Built-in action panel layout style.
   /// - [gridCrossAxisCount]: 可选宫格布局每行列数 / Optional number of columns in grid layout.
+  /// - [submenuMode]: 可选二级子菜单呈现模式 / Optional submenu presentation mode.
   /// - [onMoreReactionsTap]: 可选的回应栏 `+` 更多回调 / Optional `+` callback on the reaction bar.
   /// - [customContent]: 可选的自定义菜单主体组件 / Optional custom menu body widget.
   /// - [onDismiss]: 关闭菜单回调 / Callback invoked to dismiss the menu.
@@ -67,6 +69,7 @@ class ChatContextRoute<T> extends PageRoute<T> {
     this.reactions,
     this.panelLayout = ChatContextMenuPanelLayout.grid,
     this.gridCrossAxisCount,
+    this.submenuMode,
     this.onMoreReactionsTap,
     this.customContent,
     this.onDismiss,
@@ -80,7 +83,7 @@ class ChatContextRoute<T> extends PageRoute<T> {
     this.pointerRect,
   });
 
-  /// 锚点在目标 Navigator Overlay 坐标系中的矩形 / Anchor rectangle in overlay coordinates.
+  /// 锚点在目标 Navigator Overlay 坐标系中的原始未缩放矩形 / Unscaled anchor rectangle in overlay coordinates.
   final Rect widgetRect;
 
   /// 解析后的菜单主题数据 / Resolved menu theme data.
@@ -100,6 +103,9 @@ class ChatContextRoute<T> extends PageRoute<T> {
 
   /// 可选宫格每行列数 / Optional number of grid columns per row.
   final int? gridCrossAxisCount;
+
+  /// 可选二级子菜单呈现模式 / Optional submenu presentation mode.
+  final ChatContextMenuSubmenuMode? submenuMode;
 
   /// 回应栏 `+` 更多按钮回调 / Optional `+` button callback on the reaction bar.
   final VoidCallback? onMoreReactionsTap;
@@ -133,6 +139,30 @@ class ChatContextRoute<T> extends PageRoute<T> {
 
   /// 指针按压矩形（Overlay 坐标系） / Pointer-down rectangle in overlay coordinates.
   final Rect? pointerRect;
+
+  /// 缓存的单源锚点缩放动画（用于同步驱动原组件、镂空洞与命中热区） / Cached single-source anchor scale animation.
+  Animation<double>? _anchorScaleAnimation;
+
+  /// 获取单源锚点缩放动画；当 `activeAnchorScale == 1.0` 或路由尚未安装动画时返回 `null`。
+  ///
+  /// Returns the single-source anchor scale animation, or `null` when `activeAnchorScale == 1.0` or the route animation is not yet installed.
+  Animation<double>? get anchorScaleAnimation {
+    if (barrierStyle.activeAnchorScale == 1.0) return null;
+    final Animation<double>? routeAnim = animation;
+    if (routeAnim == null) return null;
+    if (_anchorScaleAnimation != null) return _anchorScaleAnimation;
+    final int routeUs = transitionDuration.inMicroseconds;
+    final double endInterval = routeUs > 0
+        ? (themeData.motionTheme.anchorScaleDuration.inMicroseconds / routeUs).clamp(0.05, 1.0)
+        : 1.0;
+    return _anchorScaleAnimation = routeAnim
+        .drive(
+          CurveTween(
+            curve: Interval(0.0, endInterval, curve: themeData.motionTheme.anchorScaleCurve),
+          ),
+        )
+        .drive(Tween<double>(begin: 1.0, end: barrierStyle.activeAnchorScale));
+  }
 
   /// 是否配置了可见遮罩色或遮罩毛玻璃模糊 / Whether a visible barrier color or backdrop blur is active.
   bool get _hasVisibleBarrierOrBlur =>
@@ -188,15 +218,13 @@ class ChatContextRoute<T> extends PageRoute<T> {
         ? curved.drive(Tween<double>(begin: 0.0, end: barrierStyle.barrierBlurSigma))
         : null;
 
-    final Rect holeLogical = _useHoleBarrier
-        ? HoleCutoutCalculator.inflateRect(widgetRect, barrierStyle.barrierAnchorPadding)
-        : Rect.zero;
-
     return HoleModalBarrier(
       animation: colorAnim,
       blurAnimation: blurAnim,
-      holeRectLogical: holeLogical,
+      baseAnchorRectLogical: _useHoleBarrier ? widgetRect : Rect.zero,
+      barrierAnchorPadding: _useHoleBarrier ? barrierStyle.barrierAnchorPadding : EdgeInsets.zero,
       anchorBorderRadius: _useHoleBarrier ? barrierStyle.barrierAnchorBorderRadius : null,
+      anchorScaleAnimation: _useHoleBarrier ? anchorScaleAnimation : null,
     );
   }
 
@@ -216,10 +244,14 @@ class ChatContextRoute<T> extends PageRoute<T> {
     final double effectiveTopPadding = style.topPadding ?? shell.topPadding;
     final BoxConstraints? effectiveLayoutConstraints =
         style.layoutConstraints ?? shell.layoutConstraints;
+    final Rect scaledAnchorRect = HoleCutoutCalculator.scaleRectFromCenter(
+      rect: widgetRect,
+      scale: barrierStyle.activeAnchorScale,
+    );
 
     final Widget menuLayer = style.axis == Axis.horizontal
         ? ChatContextMenuHorizontalLayout(
-            widgetRect: widgetRect,
+            widgetRect: scaledAnchorRect,
             pointerRect: pointerRect,
             positionMode: style.positionMode,
             padding: effectivePadding,
@@ -244,6 +276,7 @@ class ChatContextRoute<T> extends PageRoute<T> {
                     reactions: reactions,
                     panelLayout: panelLayout,
                     gridCrossAxisCount: gridCrossAxisCount,
+                    submenuMode: submenuMode,
                     onMoreReactionsTap: onMoreReactionsTap,
                     customContent: customContent,
                     onDismiss: onDismiss,
@@ -260,7 +293,7 @@ class ChatContextRoute<T> extends PageRoute<T> {
                 },
           )
         : ChatContextMenuVerticalLayout(
-            widgetRect: widgetRect,
+            widgetRect: scaledAnchorRect,
             pointerRect: pointerRect,
             positionMode: style.positionMode,
             padding: effectivePadding,
@@ -286,6 +319,7 @@ class ChatContextRoute<T> extends PageRoute<T> {
                     reactions: reactions,
                     panelLayout: panelLayout,
                     gridCrossAxisCount: gridCrossAxisCount,
+                    submenuMode: submenuMode,
                     onMoreReactionsTap: onMoreReactionsTap,
                     customContent: customContent,
                     onDismiss: onDismiss,
@@ -306,17 +340,18 @@ class ChatContextRoute<T> extends PageRoute<T> {
     if (!_useHoleBarrier && !_useCustomBlurredFullBarrier) {
       content = menuLayer;
     } else {
-      final Rect holeLogical = _useHoleBarrier
-          ? HoleCutoutCalculator.inflateRect(widgetRect, barrierStyle.barrierAnchorPadding)
-          : Rect.zero;
       content = Stack(
         fit: StackFit.expand,
         clipBehavior: Clip.none,
         children: <Widget>[
           Positioned.fill(
             child: HoleModalDismissScrim(
-              holeRectLocal: holeLogical,
+              baseAnchorRectLocal: _useHoleBarrier ? widgetRect : Rect.zero,
+              barrierAnchorPadding: _useHoleBarrier
+                  ? barrierStyle.barrierAnchorPadding
+                  : EdgeInsets.zero,
               anchorBorderRadius: _useHoleBarrier ? barrierStyle.barrierAnchorBorderRadius : null,
+              anchorScaleAnimation: _useHoleBarrier ? anchorScaleAnimation : null,
               dismissible: barrierDismissible,
             ),
           ),

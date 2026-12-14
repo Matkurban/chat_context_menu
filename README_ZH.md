@@ -67,7 +67,7 @@ ChatContextMenu(
     barrierColor: Color(0x52000000),
     excludeAnchorFromBarrier: true,
     barrierAnchorBorderRadius: BorderRadius.all(Radius.circular(14)),
-    activeAnchorScale: 0.97,
+    activeAnchorScale: 1.0, // 如需按压缩放可显式设为 0.96 等，镂空洞与原组件渲染层同步缩放
   ),
   animationConfig: const ChatContextMenuAnimationConfig(
     animationStyle: ChatContextMenuAnimationStyle.cupertinoSheet,
@@ -200,9 +200,10 @@ ChatContextMenuTheme(
 )
 ```
 
-### 6. 二级子菜单平滑形变与近边零漂移钉固
+### 6. 二级子菜单模式（`adaptive` / `cascading` / `inline`）、即时同步形变与渲染层缩放
 
-`subActions` 下钻与返回内置 `AnimatedSize` 容器形变与方向感知（兼容 RTL）滑移淡变，并针对纵/横向及选区菜单自动钉固靠近锚点的基准边，展开或收缩期间不跳位、不遮挡气泡。可通过 `ChatContextMenuMotionThemeData.submenuTransitionBuilder` 全局定制或通过 `ChatContextMenuAnimationConfig.submenuTransitionBuilder` 单点覆盖。
+- **子菜单呈现模式（`ChatContextMenuSubmenuMode`）**：通过 `ChatContextMenuPanelThemeData.submenuMode` 全局配置（默认 `adaptive`，断点 `600.0`）或组件级 `submenuMode` 单点覆写。宽屏/桌面（`cascading`）下父面板保持可见，侧边弹出无箭头圆角独立子菜单（支持无限级嵌套 `A → B → C`、桌面鼠标悬停防抖展开/收起、视口左右智能翻转与 `Escape` 逐级关闭）；移动端窄屏（`inline`）下原地切换并从 `t = 0ms` 与方向滑移淡变完全同步收放，且近边零漂移钉固。
+- **渲染层锚点与镂空洞全链路同步缩放**：`activeAnchorScale` 默认为 `1.0`（原组件不缩水）。当显式配置 `!= 1.0` 时，直接在 `RenderMenuTriggerBox` 渲染层缩放（绝不卸载重建 `child` 子树），并与 `HoleModalBarrier`、`HoleModalDismissScrim` 及菜单锚点坐标共用同一条动画曲线，任意倍率下 0 像素缝隙。
 
 ## 核心配置对象一览
 

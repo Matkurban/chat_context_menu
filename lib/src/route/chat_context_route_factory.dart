@@ -69,6 +69,7 @@ class ChatContextRouteFactory {
       reactions: widget.reactions,
       panelLayout: widget.panelLayout,
       gridCrossAxisCount: widget.gridCrossAxisCount,
+      submenuMode: widget.submenuMode,
       onMoreReactionsTap: widget.onMoreReactionsTap,
       customContent: customContent,
       onDismiss: onDismiss,

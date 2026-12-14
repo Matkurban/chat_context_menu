@@ -3,6 +3,7 @@ import 'package:chat_context_menu/src/controllers/chat_context_menu_controller.d
 import 'package:chat_context_menu/src/controllers/chat_context_menu_coordinator.dart';
 import 'package:chat_context_menu/src/controllers/chat_context_menu_group_controller.dart';
 import 'package:chat_context_menu/src/enums/chat_context_menu_panel_layout.dart';
+import 'package:chat_context_menu/src/enums/chat_context_menu_submenu_mode.dart';
 import 'package:chat_context_menu/src/gesture/menu_lazy_gesture_dispatcher.dart';
 import 'package:chat_context_menu/src/gesture/menu_trigger_listener.dart';
 import 'package:chat_context_menu/src/models/chat_context_menu_action.dart';
@@ -13,15 +14,13 @@ import 'package:chat_context_menu/src/models/chat_context_menu_style.dart';
 import 'package:chat_context_menu/src/models/chat_context_menu_trigger_config.dart';
 import 'package:chat_context_menu/src/route/chat_context_route.dart';
 import 'package:chat_context_menu/src/route/chat_context_route_factory.dart';
-import 'package:chat_context_menu/src/theme/chat_context_menu_motion_theme_data.dart';
-import 'package:chat_context_menu/src/theme/chat_context_menu_theme.dart';
 import 'package:chat_context_menu/src/typedefs/chat_context_menu_typedefs.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-/// 企业级聊天上下文菜单主组件：支持零侵入包裹任意 `Button` 或气泡、全链路闲置零分配、页面级 `tag` 调度、预设操作面板与独立悬浮 Emoji 回应栏、双向角标定位、毛玻璃模糊与遮罩锚点镂空。
+/// 企业级聊天上下文菜单主组件：支持零侵入包裹任意 `Button` 或气泡、全链路闲置零分配、页面级 `tag` 调度、预设操作面板与独立悬浮 Emoji 回应栏、双向角标定位、毛玻璃模糊与渲染层同步缩放遮罩锚点镂空。
 ///
-/// Enterprise chat context menu widget with zero-intrusion gesture-arena wrapping, zero-allocation idle fast-path, page-level tag orchestration, built-in action panels & floating emoji reactions, directional arrows, frosted glass, and anchor barrier cutouts.
+/// Enterprise chat context menu widget with zero-intrusion gesture-arena wrapping, zero-allocation idle fast-path, page-level tag orchestration, built-in action panels & floating emoji reactions, directional arrows, frosted glass, and render-layer synchronized anchor barrier cutouts.
 class ChatContextMenu extends StatefulWidget {
   /// 创建一个直接包裹 [child] 的上下文菜单组件。
   ///
@@ -33,7 +32,8 @@ class ChatContextMenu extends StatefulWidget {
   /// - [actions]: 可选结构化预设操作项列表 / Optional structured built-in action items.
   /// - [reactions]: 可选独立悬浮 Emoji 快速回应项列表 / Optional floating emoji reaction items.
   /// - [panelLayout]: 预设操作面板排版样式 / Built-in action panel layout style.
-  /// - [gridCrossAxisCount]: 宫格布局每行列数 / Number of columns per row in grid layout.
+  /// - [gridCrossAxisCount]: 宫格布局每行列数；为 `null` 时继承主题 / Number of columns per row in grid layout; inherits theme when null.
+  /// - [submenuMode]: 可选二级子菜单呈现模式；为 `null` 时继承主题 `panelTheme.submenuMode` / Optional submenu presentation mode; inherits `panelTheme.submenuMode` when null.
   /// - [onMoreReactionsTap]: 可选回应栏 `+` 更多按钮回调 / Optional callback for the `+` button on the reaction bar.
   /// - [menuBuilder]: 可选自定义菜单内容构建器 / Optional custom menu content builder.
   /// - [style]: 菜单外观、角标与定位样式配置 / Menu shell, arrow, and positioning style configuration.
@@ -52,6 +52,7 @@ class ChatContextMenu extends StatefulWidget {
     this.reactions,
     this.panelLayout = ChatContextMenuPanelLayout.grid,
     this.gridCrossAxisCount,
+    this.submenuMode,
     this.onMoreReactionsTap,
     this.menuBuilder,
     this.style = const ChatContextMenuStyle(),
@@ -79,7 +80,8 @@ class ChatContextMenu extends StatefulWidget {
   /// - [actions]: 可选结构化预设操作项列表 / Optional structured built-in action items.
   /// - [reactions]: 可选独立悬浮 Emoji 快速回应项列表 / Optional floating emoji reaction items.
   /// - [panelLayout]: 预设操作面板排版样式 / Built-in action panel layout style.
-  /// - [gridCrossAxisCount]: 宫格布局每行列数 / Number of columns per row in grid layout.
+  /// - [gridCrossAxisCount]: 宫格布局每行列数；为 `null` 时继承主题 / Number of columns per row in grid layout; inherits theme when null.
+  /// - [submenuMode]: 可选二级子菜单呈现模式；为 `null` 时继承主题 / Optional submenu presentation mode; inherits theme when null.
   /// - [onMoreReactionsTap]: 可选回应栏 `+` 更多按钮回调 / Optional callback for the `+` button on the reaction bar.
   /// - [menuBuilder]: 可选自定义菜单内容构建器 / Optional custom menu content builder.
   /// - [style]: 菜单外观、角标与定位样式配置 / Menu shell, arrow, and positioning style configuration.
@@ -98,6 +100,7 @@ class ChatContextMenu extends StatefulWidget {
     this.reactions,
     this.panelLayout = ChatContextMenuPanelLayout.grid,
     this.gridCrossAxisCount,
+    this.submenuMode,
     this.onMoreReactionsTap,
     this.menuBuilder,
     this.style = const ChatContextMenuStyle(),
@@ -137,6 +140,9 @@ class ChatContextMenu extends StatefulWidget {
 
   /// 宫格布局每行列数；为 `null` 时继承主题 `panelTheme.gridCrossAxisCount` / Number of columns per row in grid layout; inherits `panelTheme.gridCrossAxisCount` when null.
   final int? gridCrossAxisCount;
+
+  /// 可选二级子菜单呈现模式；为 `null` 时继承主题 `panelTheme.submenuMode` / Optional submenu presentation mode; inherits `panelTheme.submenuMode` when null.
+  final ChatContextMenuSubmenuMode? submenuMode;
 
   /// 回应栏 `+` 更多按钮回调 / Optional callback for the `+` button on the reaction bar.
   final VoidCallback? onMoreReactionsTap;
@@ -202,9 +208,9 @@ class ChatContextMenu extends StatefulWidget {
   State<ChatContextMenu> createState() => _ChatContextMenuState();
 }
 
-/// [ChatContextMenu] 的状态实现，负责路由调度、控制器绑定、按压缩放与按需手势分发。
+/// [ChatContextMenu] 的状态实现，负责路由调度、控制器绑定、渲染层同步缩放透传与按需手势分发。
 ///
-/// State for [ChatContextMenu], managing route presentation, controller attachment, anchor press scaling, and lazy gesture dispatch.
+/// State for [ChatContextMenu], managing route presentation, controller attachment, render-layer scale forwarding, and lazy gesture dispatch.
 class _ChatContextMenuState extends State<ChatContextMenu> implements ChatContextMenuActiveClient {
   /// 当前已推入的模态菜单路由 / Currently pushed modal menu route, or `null` when closed.
   ChatContextRoute<Object?>? _route;
@@ -215,8 +221,8 @@ class _ChatContextMenuState extends State<ChatContextMenu> implements ChatContex
   /// 当前菜单是否处于打开态 / Whether the context menu is currently open.
   bool _isOpen = false;
 
-  /// 锚点按压缩放是否处于回弹恢复阶段 / Whether anchor press-scale animation is recovering to `1.0`.
-  bool _isScaleRecovering = false;
+  /// 正在驱动锚点渲染层中心缩放的单源路由动画 / Single-source route animation driving render-layer anchor scaling.
+  Animation<double>? _activeAnchorScaleAnimation;
 
   @override
   bool get isActive => _isOpen;
@@ -303,7 +309,18 @@ class _ChatContextMenuState extends State<ChatContextMenu> implements ChatContex
     _setOpenState(true);
     widget.onOpen?.call();
 
-    navigator.push<Object?>(route).then((Object? result) {
+    final Future<Object?> routeFuture = navigator.push<Object?>(route);
+    final Animation<double>? scaleAnim = route.anchorScaleAnimation;
+    if (scaleAnim != null) {
+      setState(() => _activeAnchorScaleAnimation = scaleAnim);
+      route.completed.whenComplete(() {
+        if (mounted && identical(_activeAnchorScaleAnimation, scaleAnim)) {
+          setState(() => _activeAnchorScaleAnimation = null);
+        }
+      });
+    }
+
+    routeFuture.then((Object? result) {
       if (identical(_route, route)) _route = null;
       ChatContextMenuCoordinator.instance.deactivate(this);
       if (!mounted) return;
@@ -337,20 +354,13 @@ class _ChatContextMenuState extends State<ChatContextMenu> implements ChatContex
   @override
   void clearSelection() => dismiss();
 
-  /// 更新打开状态并同步至控制器 / Updates [_isOpen], drives optional anchor scaling, and notifies controllers.
+  /// 更新打开状态并同步至控制器 / Updates [_isOpen] and notifies controllers.
   ///
   /// **参数 / Parameters:**
   /// - [open]: 最新的打开状态 / Updated open state.
   void _setOpenState(bool open) {
     if (_isOpen == open) return;
-    if (widget.barrierStyle.activeAnchorScale != 1.0) {
-      setState(() {
-        _isOpen = open;
-        if (!open) _isScaleRecovering = true;
-      });
-    } else {
-      _isOpen = open;
-    }
+    _isOpen = open;
     widget.controller?.notifyOpenChanged(open);
     if (widget.groupController != null && widget.tag != null) {
       widget.groupController!.notifyActiveStateChanged(widget.tag!, open);
@@ -367,6 +377,7 @@ class _ChatContextMenuState extends State<ChatContextMenu> implements ChatContex
     final ChatContextRoute<Object?>? route = _route;
     if (route != null && route.isActive) route.navigator?.removeRoute(route);
     _route = null;
+    _activeAnchorScaleAnimation = null;
     _gestureDispatcher?.dispose();
     _gestureDispatcher = null;
     super.dispose();
@@ -377,31 +388,13 @@ class _ChatContextMenuState extends State<ChatContextMenu> implements ChatContex
     final Widget resolvedChild = widget._anchorBuilder != null
         ? widget._anchorBuilder!(context, _showMenuFromBuilder, _hideMenuFromBuilder)
         : widget._child!;
-    final bool shouldMountScale =
-        widget.barrierStyle.activeAnchorScale != 1.0 && (_isOpen || _isScaleRecovering);
-
-    Widget triggerChild = resolvedChild;
-    if (shouldMountScale) {
-      final ChatContextMenuMotionThemeData motion = ChatContextMenuTheme.resolve(context)
-          .motionTheme;
-      triggerChild = AnimatedScale(
-        scale: _isOpen ? widget.barrierStyle.activeAnchorScale : 1.0,
-        duration: motion.anchorScaleDuration,
-        curve: motion.anchorScaleCurve,
-        onEnd: () {
-          if (!_isOpen && _isScaleRecovering && mounted) {
-            setState(() => _isScaleRecovering = false);
-          }
-        },
-        child: resolvedChild,
-      );
-    }
 
     return MenuTriggerListener(
       childHitBehavior: widget.triggerConfig.childHitBehavior,
       behavior: widget.triggerConfig.hitTestBehavior,
+      scaleAnimation: _activeAnchorScaleAnimation,
       onTriggerPointerDown: _handleTriggerPointerDown,
-      child: triggerChild,
+      child: resolvedChild,
     );
   }
 }

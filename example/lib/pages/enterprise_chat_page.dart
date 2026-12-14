@@ -57,6 +57,11 @@ class _EnterpriseChatPageState extends State<EnterpriseChatPage> {
   /// Currently selected menu panel layout mode.
   ChatContextMenuPanelLayout _panelLayout = ChatContextMenuPanelLayout.grid;
 
+  /// 当前二级子菜单呈现模式（自适应、独立级联或内嵌下钻）。
+  ///
+  /// Currently selected submenu presentation mode.
+  ChatContextMenuSubmenuMode _submenuMode = ChatContextMenuSubmenuMode.adaptive;
+
   /// 是否启用毛玻璃半透明背景。
   ///
   /// Whether frosted-glass backdrop blur is enabled.
@@ -196,6 +201,27 @@ class _EnterpriseChatPageState extends State<EnterpriseChatPage> {
                   () => _panelLayout = ChatContextMenuPanelLayout.verticalList,
                 ),
               ),
+              ChoiceChip(
+                label: const Text('Adaptive'),
+                selected: _submenuMode == ChatContextMenuSubmenuMode.adaptive,
+                onSelected: (_) => setState(
+                  () => _submenuMode = ChatContextMenuSubmenuMode.adaptive,
+                ),
+              ),
+              ChoiceChip(
+                label: const Text('Cascading'),
+                selected: _submenuMode == ChatContextMenuSubmenuMode.cascading,
+                onSelected: (_) => setState(
+                  () => _submenuMode = ChatContextMenuSubmenuMode.cascading,
+                ),
+              ),
+              ChoiceChip(
+                label: const Text('Inline'),
+                selected: _submenuMode == ChatContextMenuSubmenuMode.inline,
+                onSelected: (_) => setState(
+                  () => _submenuMode = ChatContextMenuSubmenuMode.inline,
+                ),
+              ),
               FilterChip(
                 label: const Text('Frosted'),
                 selected: _enableFrostedGlass,
@@ -277,6 +303,7 @@ class _EnterpriseChatPageState extends State<EnterpriseChatPage> {
                             tag: 'msg_$index',
                             groupController: _groupController,
                             panelLayout: _panelLayout,
+                            submenuMode: _submenuMode,
                             style: ChatContextMenuStyle(
                               backgroundColor: frostedSurface,
                               backdropBlurSigma: _enableFrostedGlass
@@ -293,7 +320,7 @@ class _EnterpriseChatPageState extends State<EnterpriseChatPage> {
                                   : 0.0,
                               excludeAnchorFromBarrier: _enableHoleBarrier,
                               barrierAnchorBorderRadius: bubbleRadius,
-                              activeAnchorScale: 0.97,
+                              activeAnchorScale: 1.0,
                             ),
                             animationConfig:
                                 const ChatContextMenuAnimationConfig(
@@ -340,9 +367,22 @@ class _EnterpriseChatPageState extends State<EnterpriseChatPage> {
                                   ChatContextMenuAction(
                                     label: 'Engineering Team',
                                     icon: Icons.groups_outlined,
-                                    onPressed: () => _setStatus(
-                                      'Forwarded msg_$index to Engineering',
-                                    ),
+                                    subActions: <ChatContextMenuAction>[
+                                      ChatContextMenuAction(
+                                        label: 'Frontend Guild',
+                                        icon: Icons.web_outlined,
+                                        onPressed: () => _setStatus(
+                                          'Forwarded msg_$index to Frontend Guild',
+                                        ),
+                                      ),
+                                      ChatContextMenuAction(
+                                        label: 'Core Infra',
+                                        icon: Icons.dns_outlined,
+                                        onPressed: () => _setStatus(
+                                          'Forwarded msg_$index to Core Infra',
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                   ChatContextMenuAction(
                                     label: 'Saved Messages',

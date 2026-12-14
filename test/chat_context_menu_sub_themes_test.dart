@@ -140,6 +140,7 @@ void main() {
           child: ChatContextMenu(
             triggerConfig: const ChatContextMenuTriggerConfig.tap(),
             panelLayout: ChatContextMenuPanelLayout.grid,
+            submenuMode: ChatContextMenuSubmenuMode.inline,
             onMoreReactionsTap: () {},
             reactions: <ChatContextMenuReaction>[
               ChatContextMenuReaction(id: 'like', emoji: '👍', onTap: () {}),

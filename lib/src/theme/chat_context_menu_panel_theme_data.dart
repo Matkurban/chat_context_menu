@@ -1,8 +1,9 @@
+import 'package:chat_context_menu/src/enums/chat_context_menu_submenu_mode.dart';
 import 'package:flutter/widgets.dart';
 
-/// 操作面板与三态操作项的全部默认尺寸、内边距、间距与文案子主题。
+/// 操作面板与三态操作项的全部默认尺寸、内边距、间距、二级子菜单模式与文案子主题。
 ///
-/// Sub-theme defining default layout dimensions, paddings, spacings, and labels for menu panels and action tiles.
+/// Sub-theme defining default layout dimensions, paddings, spacings, submenu presentation mode, and labels for menu panels and action tiles.
 class ChatContextMenuPanelThemeData {
   /// 创建操作面板子主题数据。
   ///
@@ -14,6 +15,10 @@ class ChatContextMenuPanelThemeData {
   /// - [listMinWidth]: 纵向列表最小宽度 / Minimum logical width of vertical list layout.
   /// - [listMaxWidth]: 纵向列表最大宽度 / Maximum logical width of vertical list layout.
   /// - [backLabel]: 二级子菜单返回按钮默认前缀文案 / Default prefix label for submenu back navigation.
+  /// - [submenuMode]: 二级子菜单默认呈现模式，默认 [ChatContextMenuSubmenuMode.adaptive] / Default submenu presentation mode, defaults to [ChatContextMenuSubmenuMode.adaptive].
+  /// - [adaptiveSubmenuBreakpoint]: `adaptive` 模式下切换级联与内嵌的视口宽度阈值 / Viewport width threshold switching between cascading and inline in `adaptive` mode.
+  /// - [cascadingSubmenuGap]: 父面板与独立侧边级联子面板之间的间距 / Spacing gap between parent panel and cascading submenu overlay.
+  /// - [cascadingSubmenuVerticalOffset]: 级联子面板顶边相对触发行顶边的垂直对齐偏移 / Vertical offset aligning cascading submenu top edge relative to the trigger row.
   /// - [gridTilePadding]: 宫格操作项内边距 / Inner padding of grid action tiles.
   /// - [gridIconLabelSpacing]: 宫格图标与文字垂直间距 / Vertical gap between icon and label in grid tiles.
   /// - [gridBadgeOffset]: 宫格角标偏移（对应 `Positioned(right: dx, top: dy)`） / Grid badge position offset (`right: dx, top: dy`).
@@ -36,6 +41,10 @@ class ChatContextMenuPanelThemeData {
     this.listMinWidth = 184.0,
     this.listMaxWidth = 260.0,
     this.backLabel = 'Back',
+    this.submenuMode = ChatContextMenuSubmenuMode.adaptive,
+    this.adaptiveSubmenuBreakpoint = 600.0,
+    this.cascadingSubmenuGap = 6.0,
+    this.cascadingSubmenuVerticalOffset = -8.0,
     this.gridTilePadding = const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
     this.gridIconLabelSpacing = 5.0,
     this.gridBadgeOffset = const Offset(-10, -6),
@@ -68,6 +77,18 @@ class ChatContextMenuPanelThemeData {
 
   /// 二级子菜单返回按钮默认前缀文案 / Default back button label in nested submenus.
   final String backLabel;
+
+  /// 二级子菜单默认呈现模式 / Default submenu presentation mode.
+  final ChatContextMenuSubmenuMode submenuMode;
+
+  /// `adaptive` 模式下切换级联与内嵌的视口宽度阈值 / Viewport width breakpoint for `adaptive` submenu mode.
+  final double adaptiveSubmenuBreakpoint;
+
+  /// 父面板与独立侧边级联子面板之间的间距 / Gap between parent panel and cascading submenu overlay.
+  final double cascadingSubmenuGap;
+
+  /// 级联子面板顶边相对触发行顶边的垂直对齐偏移 / Vertical alignment offset of cascading submenu relative to trigger tile top.
+  final double cascadingSubmenuVerticalOffset;
 
   /// 宫格操作项内边距 / Inner padding for grid action tiles.
   final EdgeInsets gridTilePadding;
@@ -127,22 +148,13 @@ class ChatContextMenuPanelThemeData {
   /// - [listMinWidth]: 覆盖列表最小宽度 / Overrides [listMinWidth].
   /// - [listMaxWidth]: 覆盖列表最大宽度 / Overrides [listMaxWidth].
   /// - [backLabel]: 覆盖返回按钮前缀文案 / Overrides [backLabel].
-  /// - [gridTilePadding]: 覆盖宫格项内边距 / Overrides [gridTilePadding].
-  /// - [gridIconLabelSpacing]: 覆盖宫格图文间距 / Overrides [gridIconLabelSpacing].
-  /// - [gridBadgeOffset]: 覆盖宫格角标偏移 / Overrides [gridBadgeOffset].
-  /// - [gridBadgePadding]: 覆盖宫格角标内边距 / Overrides [gridBadgePadding].
-  /// - [horizontalTilePadding]: 覆盖横向项内边距 / Overrides [horizontalTilePadding].
-  /// - [horizontalIconLabelSpacing]: 覆盖横向图文间距 / Overrides [horizontalIconLabelSpacing].
-  /// - [horizontalSubmenuIndicatorSpacing]: 覆盖横向子菜单箭头间距 / Overrides [horizontalSubmenuIndicatorSpacing].
-  /// - [horizontalDividerHeight]: 覆盖横向分割线高度 / Overrides [horizontalDividerHeight].
-  /// - [horizontalDividerMargin]: 覆盖横向分割线边距 / Overrides [horizontalDividerMargin].
-  /// - [verticalTilePadding]: 覆盖纵向项内边距 / Overrides [verticalTilePadding].
-  /// - [verticalIconLabelSpacing]: 覆盖纵向图文间距 / Overrides [verticalIconLabelSpacing].
-  /// - [verticalBadgeSpacing]: 覆盖纵向角标间距 / Overrides [verticalBadgeSpacing].
-  /// - [verticalBadgePadding]: 覆盖纵向角标内边距 / Overrides [verticalBadgePadding].
-  /// - [verticalShortcutSpacing]: 覆盖快捷键间距 / Overrides [verticalShortcutSpacing].
-  /// - [verticalSubmenuIndicatorSpacing]: 覆盖纵向子菜单箭头间距 / Overrides [verticalSubmenuIndicatorSpacing].
-  /// - [verticalDividerMargin]: 覆盖纵向分割线边距 / Overrides [verticalDividerMargin].
+  /// - [submenuMode]: 覆盖二级子菜单呈现模式 / Overrides [submenuMode].
+  /// - [adaptiveSubmenuBreakpoint]: 覆盖自适应切换宽度阈值 / Overrides [adaptiveSubmenuBreakpoint].
+  /// - [cascadingSubmenuGap]: 覆盖级联子面板间距 / Overrides [cascadingSubmenuGap].
+  /// - [cascadingSubmenuVerticalOffset]: 覆盖级联子面板垂直对齐偏移 / Overrides [cascadingSubmenuVerticalOffset].
+  /// - [gridTilePadding], [gridIconLabelSpacing], [gridBadgeOffset], [gridBadgePadding]: 宫格布局令牌覆盖 / Grid tile token overrides.
+  /// - [horizontalTilePadding], [horizontalIconLabelSpacing], [horizontalSubmenuIndicatorSpacing], [horizontalDividerHeight], [horizontalDividerMargin]: 横向栏布局令牌覆盖 / Horizontal bar token overrides.
+  /// - [verticalTilePadding], [verticalIconLabelSpacing], [verticalBadgeSpacing], [verticalBadgePadding], [verticalShortcutSpacing], [verticalSubmenuIndicatorSpacing], [verticalDividerMargin]: 纵向列表布局令牌覆盖 / Vertical list token overrides.
   ///
   /// **返回值 / Returns:**
   /// - 新的 [ChatContextMenuPanelThemeData] 实例 / A new [ChatContextMenuPanelThemeData] instance.
@@ -152,6 +164,10 @@ class ChatContextMenuPanelThemeData {
     double? listMinWidth,
     double? listMaxWidth,
     String? backLabel,
+    ChatContextMenuSubmenuMode? submenuMode,
+    double? adaptiveSubmenuBreakpoint,
+    double? cascadingSubmenuGap,
+    double? cascadingSubmenuVerticalOffset,
     EdgeInsets? gridTilePadding,
     double? gridIconLabelSpacing,
     Offset? gridBadgeOffset,
@@ -175,6 +191,11 @@ class ChatContextMenuPanelThemeData {
       listMinWidth: listMinWidth ?? this.listMinWidth,
       listMaxWidth: listMaxWidth ?? this.listMaxWidth,
       backLabel: backLabel ?? this.backLabel,
+      submenuMode: submenuMode ?? this.submenuMode,
+      adaptiveSubmenuBreakpoint: adaptiveSubmenuBreakpoint ?? this.adaptiveSubmenuBreakpoint,
+      cascadingSubmenuGap: cascadingSubmenuGap ?? this.cascadingSubmenuGap,
+      cascadingSubmenuVerticalOffset:
+          cascadingSubmenuVerticalOffset ?? this.cascadingSubmenuVerticalOffset,
       gridTilePadding: gridTilePadding ?? this.gridTilePadding,
       gridIconLabelSpacing: gridIconLabelSpacing ?? this.gridIconLabelSpacing,
       gridBadgeOffset: gridBadgeOffset ?? this.gridBadgeOffset,
@@ -205,6 +226,10 @@ class ChatContextMenuPanelThemeData {
         other.listMinWidth == listMinWidth &&
         other.listMaxWidth == listMaxWidth &&
         other.backLabel == backLabel &&
+        other.submenuMode == submenuMode &&
+        other.adaptiveSubmenuBreakpoint == adaptiveSubmenuBreakpoint &&
+        other.cascadingSubmenuGap == cascadingSubmenuGap &&
+        other.cascadingSubmenuVerticalOffset == cascadingSubmenuVerticalOffset &&
         other.gridTilePadding == gridTilePadding &&
         other.gridIconLabelSpacing == gridIconLabelSpacing &&
         other.gridBadgeOffset == gridBadgeOffset &&
@@ -230,6 +255,10 @@ class ChatContextMenuPanelThemeData {
     listMinWidth,
     listMaxWidth,
     backLabel,
+    submenuMode,
+    adaptiveSubmenuBreakpoint,
+    cascadingSubmenuGap,
+    cascadingSubmenuVerticalOffset,
     gridTilePadding,
     gridIconLabelSpacing,
     gridBadgeOffset,

@@ -37,6 +37,7 @@ void main() {
             child: ChatContextMenu(
               triggerConfig: const ChatContextMenuTriggerConfig.tap(),
               panelLayout: ChatContextMenuPanelLayout.verticalList,
+              submenuMode: ChatContextMenuSubmenuMode.inline,
               actions: <ChatContextMenuAction>[
                 ChatContextMenuAction(label: 'Copy', onPressed: () {}),
                 ChatContextMenuAction(
@@ -121,6 +122,7 @@ void main() {
           child: ChatContextMenu(
             triggerConfig: const ChatContextMenuTriggerConfig.tap(),
             panelLayout: ChatContextMenuPanelLayout.verticalList,
+            submenuMode: ChatContextMenuSubmenuMode.inline,
             animationConfig: ChatContextMenuAnimationConfig(
               submenuTransitionBuilder:
                   (
@@ -170,6 +172,7 @@ void main() {
                 child: ChatContextMenu(
                   triggerConfig: const ChatContextMenuTriggerConfig.tap(),
                   panelLayout: ChatContextMenuPanelLayout.verticalList,
+                  submenuMode: ChatContextMenuSubmenuMode.inline,
                   actions: <ChatContextMenuAction>[
                     ChatContextMenuAction(label: 'Copy', onPressed: () {}),
                     ChatContextMenuAction(
@@ -225,6 +228,7 @@ void main() {
                   triggerConfig: const ChatContextMenuTriggerConfig.tap(),
                   style: const ChatContextMenuStyle(axis: Axis.horizontal),
                   panelLayout: ChatContextMenuPanelLayout.verticalList,
+                  submenuMode: ChatContextMenuSubmenuMode.inline,
                   actions: <ChatContextMenuAction>[
                     ChatContextMenuAction(label: 'Copy', onPressed: () {}),
                     ChatContextMenuAction(
@@ -260,6 +264,54 @@ void main() {
 
       final double rightEdgeAfter = tester.getTopRight(find.byType(ChatContextMenuShell)).dx;
       expect((rightEdgeAfter - rightEdgeBefore).abs(), lessThan(0.01));
+    },
+  );
+
+  testWidgets(
+    'inline submenu shrinks immediately at 50ms when transitioning from taller parent to shorter submenu',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        _SubmenuAnimTestHost(
+          child: Center(
+            child: ChatContextMenu(
+              triggerConfig: const ChatContextMenuTriggerConfig.tap(),
+              panelLayout: ChatContextMenuPanelLayout.verticalList,
+              submenuMode: ChatContextMenuSubmenuMode.inline,
+              actions: <ChatContextMenuAction>[
+                ChatContextMenuAction(label: 'Reply', onPressed: () {}),
+                ChatContextMenuAction(label: 'Copy', onPressed: () {}),
+                ChatContextMenuAction(
+                  label: 'Forward',
+                  subActions: <ChatContextMenuAction>[
+                    ChatContextMenuAction(label: 'Engineering', onPressed: () {}),
+                    ChatContextMenuAction(label: 'Saved', onPressed: () {}),
+                  ],
+                ),
+                ChatContextMenuAction(label: 'Pin', onPressed: () {}),
+                ChatContextMenuAction(label: 'Delete', isDestructive: true, onPressed: () {}),
+              ],
+              child: const SizedBox(width: 120, height: 40, child: Text('ShrinkAnchor')),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('ShrinkAnchor'));
+      await tester.pumpAndSettle();
+
+      final double initialHeight = tester.getSize(find.byType(ChatContextMenuShell)).height;
+
+      await tester.tap(find.text('Forward'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      final double midHeight = tester.getSize(find.byType(ChatContextMenuShell)).height;
+
+      await tester.pumpAndSettle();
+      final double finalHeight = tester.getSize(find.byType(ChatContextMenuShell)).height;
+
+      expect(finalHeight, lessThan(initialHeight));
+      expect(midHeight, lessThan(initialHeight));
+      expect(midHeight, greaterThan(finalHeight));
     },
   );
 }

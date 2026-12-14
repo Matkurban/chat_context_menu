@@ -42,6 +42,7 @@ void main() {
           child: ChatContextMenu(
             triggerConfig: const ChatContextMenuTriggerConfig.tap(),
             panelLayout: ChatContextMenuPanelLayout.verticalList,
+            submenuMode: ChatContextMenuSubmenuMode.inline,
             actions: <ChatContextMenuAction>[
               const ChatContextMenuAction(label: 'Reply'),
               ChatContextMenuAction(

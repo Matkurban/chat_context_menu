@@ -16,6 +16,7 @@ export 'src/enums/chat_context_menu_animation_style.dart';
 export 'src/enums/chat_context_menu_child_hit_behavior.dart';
 export 'src/enums/chat_context_menu_panel_layout.dart';
 export 'src/enums/chat_context_menu_position_mode.dart';
+export 'src/enums/chat_context_menu_submenu_mode.dart';
 
 // Models & Configurations
 export 'src/models/chat_context_menu_action.dart';

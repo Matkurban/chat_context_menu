@@ -7,9 +7,9 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-/// 企业级预设菜单中的单个可交互操作项组件，支持宫格、纵向列表与横向工具栏三种排版、键盘聚焦激活、角标、快捷键提示与子菜单箭头指示。
+/// 企业级预设菜单中的单个可交互操作项组件，支持宫格、纵向列表与横向工具栏三种排版、键盘聚焦激活、角标、快捷键提示、级联展开高亮与悬停事件透传。
 ///
-/// Interactive action tile supporting grid, vertical list, and horizontal bar layouts with hover/focus/pressed states, keyboard activation, badges, shortcut labels, and submenu indicators.
+/// Interactive action tile supporting grid, vertical list, and horizontal bar layouts with hover/focus/pressed/cascading-highlighted states, keyboard activation, badges, shortcut labels, and submenu indicators.
 class ChatContextMenuActionTile extends StatefulWidget {
   /// 创建一个菜单操作项组件。
   ///
@@ -20,12 +20,18 @@ class ChatContextMenuActionTile extends StatefulWidget {
   /// - [action]: 操作项数据模型 / Action data model.
   /// - [layout]: 当前面板排版样式 / Layout mode of the enclosing panel.
   /// - [onActivate]: 点击或键盘确认激活该项时的回调 / Callback invoked when the tile is tapped or activated via keyboard.
+  /// - [onActivateWithContext]: 可选带自身 [BuildContext] 的激活回调（用于级联子面板定位） / Optional activation callback providing this tile's [BuildContext] for cascading submenu anchoring.
+  /// - [onHoverChanged]: 可选鼠标悬停状态变化回调（附带自身 [BuildContext]） / Optional hover state callback with this tile's [BuildContext].
+  /// - [isHighlighted]: 是否保持高亮态（例如级联子面板已展开时的父行高亮） / Whether to keep this tile visually highlighted (e.g. while its cascading submenu is open).
   /// - [autofocus]: 是否默认获取初始键盘焦点 / Whether this tile requests autofocus on mount.
   const ChatContextMenuActionTile({
     super.key,
     required this.action,
     required this.layout,
     required this.onActivate,
+    this.onActivateWithContext,
+    this.onHoverChanged,
+    this.isHighlighted = false,
     this.autofocus = false,
   });
 
@@ -37,6 +43,15 @@ class ChatContextMenuActionTile extends StatefulWidget {
 
   /// 激活该操作项时执行的回调 / Callback triggered when this tile is activated.
   final VoidCallback onActivate;
+
+  /// 可选带当前操作项上下文的激活回调 / Optional activation callback providing the tile's [BuildContext].
+  final ValueChanged<BuildContext>? onActivateWithContext;
+
+  /// 可选鼠标悬停状态变化回调 / Optional hover state change callback with the tile's [BuildContext].
+  final void Function(bool isHovered, BuildContext tileContext)? onHoverChanged;
+
+  /// 是否保持外部驱动的高亮状态 / Whether an external highlight state (such as an open cascading submenu) is active.
+  final bool isHighlighted;
 
   /// 是否请求初始键盘焦点 / Whether this tile should request autofocus.
   final bool autofocus;
@@ -58,9 +73,10 @@ class _ChatContextMenuActionTileState extends State<ChatContextMenuActionTile> {
   /// 操作项是否持有键盘焦点 / Whether this tile currently holds keyboard focus.
   bool _focused = false;
 
-  /// 在操作项可用时触发激活回调 / Invokes [ChatContextMenuActionTile.onActivate] when enabled.
+  /// 在操作项可用时触发激活回调 / Invokes activation callbacks when enabled.
   void _trigger() {
     if (!widget.action.isEnabled) return;
+    widget.onActivateWithContext?.call(context);
     widget.onActivate();
   }
 
@@ -87,7 +103,7 @@ class _ChatContextMenuActionTileState extends State<ChatContextMenuActionTile> {
         ? const Color(0x00000000)
         : _pressed
         ? theme.pressedColor
-        : (_hovered || _focused)
+        : (_hovered || _focused || widget.isHighlighted)
         ? theme.hoverColor
         : const Color(0x00000000);
 
@@ -231,15 +247,26 @@ class _ChatContextMenuActionTileState extends State<ChatContextMenuActionTile> {
             onInvoke: (ActivateIntent _) => _trigger(),
           ),
         },
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
-          onTapUp: enabled ? (_) => setState(() => _pressed = false) : null,
-          onTapCancel: enabled ? () => setState(() => _pressed = false) : null,
-          onTap: enabled ? _trigger : null,
-          child: DecoratedBox(
-            decoration: BoxDecoration(color: backgroundColor, borderRadius: theme.tileBorderRadius),
-            child: content,
+        child: MouseRegion(
+          onEnter: enabled && widget.onHoverChanged != null
+              ? (_) => widget.onHoverChanged!(true, context)
+              : null,
+          onExit: enabled && widget.onHoverChanged != null
+              ? (_) => widget.onHoverChanged!(false, context)
+              : null,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
+            onTapUp: enabled ? (_) => setState(() => _pressed = false) : null,
+            onTapCancel: enabled ? () => setState(() => _pressed = false) : null,
+            onTap: enabled ? _trigger : null,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: backgroundColor,
+                borderRadius: theme.tileBorderRadius,
+              ),
+              child: content,
+            ),
           ),
         ),
       ),

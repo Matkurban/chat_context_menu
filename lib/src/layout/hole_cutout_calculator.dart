@@ -1,9 +1,28 @@
 import 'package:flutter/widgets.dart';
 
-/// 遮罩镂空圆角矩形与内边距扩展计算工具类。
+/// 遮罩镂空圆角矩形、中心缩放与内边距扩展计算工具类。
 ///
-/// Utility for computing inflated barrier cutout rectangles and rounded hole shapes.
+/// Utility for computing center-scaled rects, inflated barrier cutout rectangles, and rounded hole shapes.
 abstract final class HoleCutoutCalculator {
+  /// 以矩形中心为基准按 [scale] 等比缩放矩形；当 `scale == 1.0` 时直接返回原矩形。
+  ///
+  /// Scales [rect] uniformly around its center by [scale], returning [rect] unchanged when `scale == 1.0`.
+  ///
+  /// **参数 / Parameters:**
+  /// - [rect]: 原始矩形 / Original rectangle.
+  /// - [scale]: 缩放倍率 / Uniform scale factor around [rect.center].
+  ///
+  /// **返回值 / Returns:**
+  /// - 缩放后的矩形 / The center-scaled [Rect].
+  static Rect scaleRectFromCenter({required Rect rect, required double scale}) {
+    if (scale == 1.0) return rect;
+    return Rect.fromCenter(
+      center: rect.center,
+      width: rect.width * scale,
+      height: rect.height * scale,
+    );
+  }
+
   /// 将 [rect] 按 [padding] 的四边尺寸向外扩展，用于遮罩镂空留白。
   ///
   /// Expands [rect] outward on each edge by [padding] for barrier cutout clearance.
