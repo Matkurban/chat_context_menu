@@ -1,11 +1,35 @@
-import 'dart:math';
-
-import 'package:chat_context_menu/src/model/arrow_vertical_direction.dart';
-import 'package:chat_context_menu/src/model/menu_position_mode.dart';
-import 'package:chat_context_menu/src/route/chat_context_menu_transition.dart';
+import 'package:chat_context_menu/src/enums/arrow_vertical_direction.dart';
+import 'package:chat_context_menu/src/enums/chat_context_menu_position_mode.dart';
+import 'package:chat_context_menu/src/layout/menu_position_calculator.dart';
+import 'package:chat_context_menu/src/models/menu_layout_geometry.dart';
+import 'package:chat_context_menu/src/route/sheet_scale_alignment_resolver.dart';
+import 'package:chat_context_menu/src/widgets/chat_context_menu_sheet_transition.dart';
 import 'package:flutter/widgets.dart';
 
+/// 纵向弹出菜单的动态测量与安全定位布局容器。
+///
+/// Dynamic measurement and viewport-safe vertical positioning container for route-based context menus.
 class ChatContextMenuVerticalLayout extends StatefulWidget {
+  /// 创建一个纵向菜单布局容器。
+  ///
+  /// Creates a [ChatContextMenuVerticalLayout].
+  ///
+  /// **参数 / Parameters:**
+  /// - [key]: 可选组件键 / Optional widget key.
+  /// - [widgetRect]: 锚点组件在目标 Overlay 坐标系中的矩形 / Anchor rect in the target overlay coordinate space.
+  /// - [pointerRect]: 可选的指针点击矩形（Overlay 坐标系） / Optional pointer rect in overlay coordinates.
+  /// - [positionMode]: 菜单定位模式 / Menu positioning mode.
+  /// - [childBuilder]: 依据计算出的角标偏移与方向构建菜单外壳的回调 / Builder receiving resolved arrow offset and vertical direction.
+  /// - [padding]: 菜单内容内边距 / Menu inner padding.
+  /// - [arrowHeight]: 角标高度 / Arrow height.
+  /// - [spacing]: 菜单与锚点间距 / Spacing gap between menu and anchor.
+  /// - [arrowWidth]: 角标底边宽度 / Arrow base width.
+  /// - [borderRadius]: 菜单主体圆角 / Menu body border radius.
+  /// - [horizontalMargin]: 左右边缘最小留白 / Minimum horizontal viewport margin.
+  /// - [layoutConstraints]: 可选可用布局区域约束 / Optional available layout constraints.
+  /// - [topPadding]: 额外顶部保留间距 / Extra top clearance.
+  /// - [animation]: 可选过渡动画 / Optional route animation.
+  /// - [applyCupertinoSheetTransition]: 是否在定位后包裹 Cupertino 弹性菜单过渡 / Whether to wrap the positioned menu in [ChatContextMenuSheetTransition].
   const ChatContextMenuVerticalLayout({
     super.key,
     required this.widgetRect,
@@ -24,21 +48,79 @@ class ChatContextMenuVerticalLayout extends StatefulWidget {
     this.applyCupertinoSheetTransition = false,
   });
 
+  /// 锚点矩形（Overlay 坐标系）。
+  ///
+  /// Anchor rectangle in overlay coordinates.
   final Rect widgetRect;
+
+  /// 指针按压矩形（Overlay 坐标系）。
+  ///
+  /// Pointer-down rectangle in overlay coordinates.
   final Rect? pointerRect;
+
+  /// 菜单定位模式。
+  ///
+  /// Menu positioning mode.
   final ChatContextMenuPositionMode positionMode;
-  final Widget Function(BuildContext context, double? arrowOffset, ArrowVerticalDirection isArrowUp)
+
+  /// 菜单内容构建器。
+  ///
+  /// Menu content builder.
+  final Widget Function(
+    BuildContext context,
+    double? arrowOffset,
+    ArrowVerticalDirection arrowDirection,
+  )
   childBuilder;
 
+  /// 菜单内边距。
+  ///
+  /// Menu inner padding.
   final EdgeInsets padding;
+
+  /// 角标高度。
+  ///
+  /// Arrow height.
   final double arrowHeight;
+
+  /// 菜单与锚点间距。
+  ///
+  /// Spacing gap between menu and anchor.
   final double spacing;
+
+  /// 角标宽度。
+  ///
+  /// Arrow base width.
   final double arrowWidth;
+
+  /// 菜单圆角。
+  ///
+  /// Menu corner radius.
   final BorderRadius borderRadius;
+
+  /// 左右最小留白。
+  ///
+  /// Minimum horizontal margin.
   final double horizontalMargin;
+
+  /// 可用布局区域约束。
+  ///
+  /// Optional layout area constraints.
   final BoxConstraints? layoutConstraints;
+
+  /// 额外顶部留白。
+  ///
+  /// Extra top padding.
   final double topPadding;
+
+  /// 驱动过渡动画。
+  ///
+  /// Driving route animation.
   final Animation<double>? animation;
+
+  /// 是否应用 Cupertino 弹性菜单过渡。
+  ///
+  /// Whether to apply the Cupertino sheet transition.
   final bool applyCupertinoSheetTransition;
 
   @override
@@ -47,191 +129,99 @@ class ChatContextMenuVerticalLayout extends StatefulWidget {
 
 class _ChatContextMenuVerticalLayoutState extends State<ChatContextMenuVerticalLayout> {
   final GlobalKey _childKey = GlobalKey();
-
-  Size? _childSize;
-
-  Offset? _childPosition;
-
-  double? _arrowOffset;
-
-  ArrowVerticalDirection _isArrowUp = ArrowVerticalDirection.down;
-
-  double? _maxHeight;
-
-  EdgeInsets get padding => widget.padding;
-
-  double get arrowHeight => widget.arrowHeight;
-
-  double get spacing => widget.spacing;
-
-  double get arrowWidth => widget.arrowWidth;
-
-  BorderRadius get borderRadius => widget.borderRadius;
-
-  double get horizontalMargin => widget.horizontalMargin;
+  MenuLayoutGeometry? _geometry;
+  Size? _lastMeasuredSize;
+  Size? _lastViewportSize;
+  EdgeInsets? _lastMediaPadding;
+  double? _lastViewInsetsBottom;
+  bool _pendingRecalc = false;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _calculatePosition());
+    _scheduleCalculatePosition();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final MediaQueryData? media = MediaQuery.maybeOf(context);
+    if (media == null) return;
+    if (_geometry != null &&
+        (_lastViewportSize != media.size ||
+            _lastMediaPadding != media.padding ||
+            _lastViewInsetsBottom != media.viewInsets.bottom)) {
+      _scheduleCalculatePosition();
+    }
+  }
+
+  void _scheduleCalculatePosition() {
+    if (_pendingRecalc) return;
+    _pendingRecalc = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _pendingRecalc = false;
+      _calculatePosition();
+    });
   }
 
   void _calculatePosition() {
+    if (!mounted) return;
     final RenderBox? renderBox = _childKey.currentContext?.findRenderObject() as RenderBox?;
-    if (renderBox == null) return;
+    final Size? measuredSize = (renderBox != null && renderBox.hasSize)
+        ? renderBox.size
+        : _lastMeasuredSize;
+    if (measuredSize == null) return;
+    _lastMeasuredSize = measuredSize;
 
-    final Size childSize = renderBox.size;
-    final MediaQueryData media = MediaQuery.of(context);
-    // The layout fills the route page, which fills the target Navigator's Overlay. Use that size
-    // as the available area: [widgetRect] is overlay-local, and with nested Navigators the
-    // overlay may be smaller than the MediaQuery window.
+    final MediaQueryData? media = MediaQuery.maybeOf(context);
     final RenderBox? layoutBox = context.findRenderObject() as RenderBox?;
-    final Size screenSize = (layoutBox != null && layoutBox.hasSize && layoutBox.size.isFinite)
+    final Size overlaySize = (layoutBox != null && layoutBox.hasSize && layoutBox.size.isFinite)
         ? layoutBox.size
-        : media.size;
-    final Rect widgetRect = widget.widgetRect;
+        : (media?.size ?? Size.zero);
+    if (overlaySize.isEmpty) return;
 
-    final double topLimit = media.padding.top + widget.topPadding;
-    final double screenBottomLimit =
-        screenSize.height - (media.padding.bottom + media.viewInsets.bottom);
-    final double availableHeightFromConstraints =
-        (widget.layoutConstraints != null && widget.layoutConstraints!.maxHeight.isFinite)
-        ? widget.layoutConstraints!.maxHeight
-        : screenBottomLimit - topLimit;
-    final double bottomLimit = topLimit + availableHeightFromConstraints;
+    final EdgeInsets mediaPadding = media?.padding ?? EdgeInsets.zero;
+    final double viewInsetsBottom = media?.viewInsets.bottom ?? 0.0;
+    _lastViewportSize = media?.size;
+    _lastMediaPadding = mediaPadding;
+    _lastViewInsetsBottom = viewInsetsBottom;
 
-    final double availableHeight = bottomLimit - topLimit;
-    final double maxChildHeight = max(0, availableHeight - arrowHeight);
-    double constrainedChildHeight = childSize.height;
-    double effectiveSpacing = spacing;
+    final MenuLayoutGeometry nextGeometry = MenuPositionCalculator.computeVertical(
+      menuSize: measuredSize,
+      overlaySize: overlaySize,
+      anchorRect: widget.widgetRect,
+      pointerRect: widget.pointerRect,
+      positionMode: widget.positionMode,
+      mediaPadding: mediaPadding,
+      viewInsetsBottom: viewInsetsBottom,
+      topPadding: widget.topPadding,
+      horizontalMargin: widget.horizontalMargin,
+      spacing: widget.spacing,
+      arrowHeight: widget.arrowHeight,
+      arrowWidth: widget.arrowWidth,
+      borderRadius: widget.borderRadius,
+      layoutConstraints: widget.layoutConstraints,
+    );
 
-    if (constrainedChildHeight > maxChildHeight) {
-      constrainedChildHeight = maxChildHeight;
-      // When content is taller than the available screen height,
-      // drop spacing to keep the menu visible.
-      effectiveSpacing = 0;
-    }
-
-    final double menuHeight = constrainedChildHeight + arrowHeight;
-    final double totalHeight = menuHeight + effectiveSpacing;
-    final double widgetBottomSpace = bottomLimit - widgetRect.bottom;
-    final double widgetTopSpace = widgetRect.top - topLimit;
-    final bool fitsWithWidgetAnchor =
-        widgetTopSpace >= totalHeight || widgetBottomSpace >= totalHeight;
-    final bool usePointerAnchor =
-        widget.pointerRect != null &&
-        (widget.positionMode == ChatContextMenuPositionMode.pointer || !fitsWithWidgetAnchor);
-
-    // Calculate available space
-    final Rect anchorRect = usePointerAnchor ? widget.pointerRect! : widgetRect;
-    final double bottomSpace = bottomLimit - anchorRect.bottom;
-    final double topSpace = anchorRect.top - topLimit;
-
-    ArrowVerticalDirection isArrowUp = ArrowVerticalDirection.up;
-    double y = anchorRect.bottom + effectiveSpacing;
-
-    // Prefer bottom, but check if it fits
-    if (y + menuHeight > bottomLimit) {
-      // If it doesn't fit bottom, try top
-      if (topSpace > totalHeight) {
-        y = anchorRect.top - constrainedChildHeight - arrowHeight - effectiveSpacing;
-        isArrowUp = ArrowVerticalDirection.down;
-      } else {
-        // If it fits neither, pick the one with more space
-        if (topSpace > bottomSpace) {
-          y = anchorRect.top - constrainedChildHeight - arrowHeight - effectiveSpacing;
-          isArrowUp = ArrowVerticalDirection.down;
-        } else {
-          // else keep bottom (default), but clamp to bottomLimit
-          if (y + totalHeight > bottomLimit) {
-            final double maxY = bottomLimit - constrainedChildHeight - arrowHeight;
-            if (maxY <= anchorRect.bottom) {
-              // Not enough room below without covering the anchor; flip to top.
-              y = anchorRect.top - constrainedChildHeight - arrowHeight - effectiveSpacing;
-              isArrowUp = ArrowVerticalDirection.down;
-            } else {
-              // Clamp within bottom limit while keeping spacing from the anchor.
-              y = max(maxY, anchorRect.bottom + effectiveSpacing);
-            }
-          }
-        }
-      }
-    }
-
-    final double minY = topLimit;
-    final double maxY = bottomLimit - menuHeight;
-    if (y < minY) y = minY;
-    if (y > maxY) y = maxY;
-
-    double x = anchorRect.center.dx - childSize.width / 2;
-    if (x < horizontalMargin) x = horizontalMargin;
-    if (x + childSize.width > screenSize.width - horizontalMargin) {
-      x = screenSize.width - childSize.width - horizontalMargin;
-    }
-
-    // Calculate arrow offset relative to the child's left edge
-    double arrowOffset = anchorRect.center.dx - x;
-
-    // Clamp arrow offset to be within the child using provided radius and width
-    // to keep the arrow away from rounded corners.
-    final double safeMargin =
-        _maxRadius(borderRadius) + arrowWidth / 2; // Radius + half arrow width
-    if (arrowOffset < safeMargin) arrowOffset = safeMargin;
-    if (arrowOffset > childSize.width - safeMargin) {
-      arrowOffset = childSize.width - safeMargin;
-    }
-
-    if (mounted) {
+    if (mounted && nextGeometry != _geometry) {
       setState(() {
-        _childSize = Size(childSize.width, constrainedChildHeight);
-        _childPosition = Offset(x, y);
-        _arrowOffset = arrowOffset;
-        _isArrowUp = isArrowUp;
-        _maxHeight = constrainedChildHeight < childSize.height ? constrainedChildHeight : null;
+        _geometry = nextGeometry;
       });
     }
   }
 
-  double _maxRadius(BorderRadius radius) {
-    return <double>[
-      radius.topLeft.x,
-      radius.topLeft.y,
-      radius.topRight.x,
-      radius.topRight.y,
-      radius.bottomLeft.x,
-      radius.bottomLeft.y,
-      radius.bottomRight.x,
-      radius.bottomRight.y,
-    ].reduce(max);
-  }
-
-  Widget _decorateMenu(Widget child) {
-    if (!widget.applyCupertinoSheetTransition) {
-      return child;
-    }
-    return ChatContextMenuSheetTransition(
-      animation: widget.animation!,
-      alignment: sheetScaleAlignment(
-        axis: Axis.vertical,
-        vertical: _isArrowUp,
-        arrowOffset: _arrowOffset,
-        menuSize: _childSize,
-      ),
-      child: child,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    if (_childSize == null) {
+    final MenuLayoutGeometry? geometry = _geometry;
+    if (geometry == null) {
       return Stack(
-        children: [
+        children: <Widget>[
           Positioned(
             top: 0,
             left: 0,
             child: Opacity(
               opacity: 0,
-              child: Container(
+              child: KeyedSubtree(
                 key: _childKey,
                 child: widget.childBuilder(context, null, ArrowVerticalDirection.down),
               ),
@@ -241,16 +231,37 @@ class _ChatContextMenuVerticalLayoutState extends State<ChatContextMenuVerticalL
       );
     }
 
-    final Widget menu = _maxHeight == null
-        ? widget.childBuilder(context, _arrowOffset, _isArrowUp)
+    final ArrowVerticalDirection arrowDirection =
+        geometry.verticalArrow ?? ArrowVerticalDirection.down;
+    final Widget rawMenu = widget.childBuilder(context, geometry.arrowOffset, arrowDirection);
+    final Widget constrainedMenu = geometry.maxHeight == null
+        ? rawMenu
         : ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: _maxHeight!),
-            child: widget.childBuilder(context, _arrowOffset, _isArrowUp),
+            constraints: BoxConstraints(maxHeight: geometry.maxHeight!),
+            child: rawMenu,
           );
 
+    final Animation<double>? animation = widget.animation;
+    final Widget positionedChild = (widget.applyCupertinoSheetTransition && animation != null)
+        ? ChatContextMenuSheetTransition(
+            animation: animation,
+            alignment: SheetScaleAlignmentResolver.resolve(
+              axis: Axis.vertical,
+              vertical: arrowDirection,
+              arrowOffset: geometry.arrowOffset,
+              menuSize: geometry.constrainedSize,
+            ),
+            child: constrainedMenu,
+          )
+        : constrainedMenu;
+
     return Stack(
-      children: [
-        Positioned(left: _childPosition!.dx, top: _childPosition!.dy, child: _decorateMenu(menu)),
+      children: <Widget>[
+        Positioned(
+          left: geometry.menuOffset.dx,
+          top: geometry.menuOffset.dy,
+          child: positionedChild,
+        ),
       ],
     );
   }

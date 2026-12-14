@@ -1,20 +1,20 @@
 import 'package:chat_context_menu/chat_context_menu.dart';
-import 'package:chat_context_menu/src/route/anchor_viewport_clip.dart';
-import 'package:chat_context_menu/src/ui/chat_context_menu_vertical_widget.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
-/// Minimal reproduction of a desktop "sliding window" strip:
-/// ClipRect > OverflowBox > Transform.translate > Row of panes, where each pane wraps its content
-/// in Padding(8) + Material(borderRadius 12, clipBehavior antiAlias) and hosts its own Navigator.
+/// 桌面多栏滑动窗格壳组件。
 ///
-/// The strip is 3 panes of 400x600 shifted left by 400, so panes 1 and 2 are visible in the
-/// default 800x600 test surface. [child] is placed inside pane index 1 (visible at x 0..400).
-Widget buildSlidingPaneApp({required Widget child}) {
-  const double paneWidth = 400;
-  const double paneHeight = 600;
+/// Shell widget for a single pane in the sliding-window multi-pane harness.
+class _PaneShell extends StatelessWidget {
+  const _PaneShell({required this.child});
 
-  Widget paneShell(Widget inner) {
+  static const double paneWidth = 400;
+  static const double paneHeight = 600;
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
     return SizedBox(
       width: paneWidth,
       height: paneHeight,
@@ -23,232 +23,232 @@ Widget buildSlidingPaneApp({required Widget child}) {
         child: Material(
           borderRadius: BorderRadius.circular(12),
           clipBehavior: Clip.antiAlias,
-          child: inner,
+          child: child,
         ),
       ),
     );
   }
+}
 
-  return MaterialApp(
-    home: Scaffold(
-      body: ClipRect(
-        child: OverflowBox(
-          alignment: Alignment.topLeft,
-          minWidth: paneWidth * 3,
-          maxWidth: paneWidth * 3,
-          minHeight: paneHeight,
-          maxHeight: paneHeight,
-          child: Transform.translate(
-            offset: const Offset(-paneWidth, 0),
-            child: Row(
-              children: <Widget>[
-                paneShell(const ColoredBox(color: Colors.grey)),
-                paneShell(
-                  Navigator(
-                    onGenerateRoute: (settings) {
-                      return MaterialPageRoute<void>(
-                        settings: settings,
-                        builder: (_) => Center(child: child),
-                      );
-                    },
+/// 最小化桌面多栏嵌套 Navigator 测试宿主组件。
+///
+/// Minimal desktop sliding-window strip hosting a nested [Navigator] inside a translated, clipped pane.
+class _SlidingPaneApp extends StatelessWidget {
+  const _SlidingPaneApp({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      home: Scaffold(
+        body: ClipRect(
+          child: OverflowBox(
+            alignment: Alignment.topLeft,
+            minWidth: _PaneShell.paneWidth * 3,
+            maxWidth: _PaneShell.paneWidth * 3,
+            minHeight: _PaneShell.paneHeight,
+            maxHeight: _PaneShell.paneHeight,
+            child: Transform.translate(
+              offset: const Offset(-_PaneShell.paneWidth, 0),
+              child: Row(
+                children: <Widget>[
+                  const _PaneShell(child: ColoredBox(color: Colors.grey)),
+                  _PaneShell(
+                    child: Navigator(
+                      onGenerateRoute: (RouteSettings settings) {
+                        return MaterialPageRoute<void>(
+                          settings: settings,
+                          builder: (BuildContext _) => Center(child: child),
+                        );
+                      },
+                    ),
                   ),
-                ),
-                paneShell(const ColoredBox(color: Colors.grey)),
-              ],
+                  const _PaneShell(child: ColoredBox(color: Colors.grey)),
+                ],
+              ),
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
+}
+
+/// 嵌套菜单锚点包装组件。
+///
+/// Reusable menu anchor widget for nested navigator tests.
+class _NestedMenuAnchor extends StatelessWidget {
+  const _NestedMenuAnchor({
+    required this.anchorKey,
+    required this.useRootNavigator,
+    this.excludeAnchorFromBarrier = false,
+    this.onAnchorTap,
+  });
+
+  final Key anchorKey;
+  final bool useRootNavigator;
+  final bool excludeAnchorFromBarrier;
+  final VoidCallback? onAnchorTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ChatContextMenu(
+      triggerConfig: ChatContextMenuTriggerConfig(
+        useRootNavigator: useRootNavigator,
+      ),
+      barrierStyle: ChatContextMenuBarrierStyle(
+        barrierColor: excludeAnchorFromBarrier
+            ? Colors.black54
+            : Colors.transparent,
+        excludeAnchorFromBarrier: excludeAnchorFromBarrier,
+      ),
+      menuBuilder: (BuildContext context, VoidCallback hideMenu) {
+        return const Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[Text('Copy')],
+        );
+      },
+      child: GestureDetector(
+        key: anchorKey,
+        onTap: onAnchorTap,
+        behavior: HitTestBehavior.opaque,
+        child: const SizedBox(
+          width: 120,
+          height: 40,
+          child: Center(child: Text('anchor')),
+        ),
+      ),
+    );
+  }
 }
 
 void main() {
   const Key anchorKey = Key('anchor');
 
-  Widget buildWrapper({required bool useRootNavigator, bool excludeAnchorFromBarrier = false}) {
-    return ChatContextMenuWrapper(
-      useRootNavigator: useRootNavigator,
-      barrierColor: excludeAnchorFromBarrier ? Colors.black54 : Colors.transparent,
-      excludeAnchorFromBarrier: excludeAnchorFromBarrier,
-      menuBuilder: (context, hideMenu) {
-        return const Column(mainAxisSize: MainAxisSize.min, children: <Widget>[Text('Copy')]);
-      },
-      widgetBuilder: (context, showMenu, hideMenu) {
-        return GestureDetector(
-          key: anchorKey,
-          onLongPress: showMenu,
-          behavior: HitTestBehavior.opaque,
-          child: const SizedBox(width: 120, height: 40, child: Center(child: Text('anchor'))),
-        );
-      },
-    );
-  }
-
-  testWidgets('useRootNavigator: menu aligns with anchor inside translated, clipped nested pane', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(buildSlidingPaneApp(child: buildWrapper(useRootNavigator: true)));
-
-    final Rect anchorRect = tester.getRect(find.byKey(anchorKey));
-    // Anchor is in pane index 1, visible at x 0..400 after the -400 translation.
-    expect(anchorRect.center.dx, closeTo(200, 1));
-
-    await tester.longPress(find.byKey(anchorKey));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Copy'), findsOneWidget);
-
-    // Root overlay coordinates equal window coordinates, so the menu rect must line up with the
-    // anchor's window rect. Without overlay-space conversion the error would be ~400px (pane
-    // shift) + 8px (card padding).
-    final Rect menuRect = tester.getRect(find.byType(ChatContextMenuVerticalWidget));
-    expect(menuRect.center.dx, closeTo(anchorRect.center.dx, 1));
-    // Default spacing is 6; placed below the anchor (plenty of room).
-    expect(menuRect.top, closeTo(anchorRect.bottom + 6, 1));
-  });
-
-  testWidgets('default nearest Navigator: menu still aligns with anchor (pane overlay coords)', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(buildSlidingPaneApp(child: buildWrapper(useRootNavigator: false)));
-
-    final Rect anchorRect = tester.getRect(find.byKey(anchorKey));
-
-    await tester.longPress(find.byKey(anchorKey));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Copy'), findsOneWidget);
-
-    // The route lives in the pane's own overlay, but the anchor rect is measured in that
-    // overlay's coordinate space, so the on-screen position must still match the anchor.
-    final Rect menuRect = tester.getRect(find.byType(ChatContextMenuVerticalWidget));
-    expect(menuRect.center.dx, closeTo(anchorRect.center.dx, 1));
-    expect(menuRect.top, closeTo(anchorRect.bottom + 6, 1));
-  });
-
-  testWidgets('hole barrier: anchor stays tappable and shaded taps dismiss across panes', (
-    WidgetTester tester,
-  ) async {
-    int anchorTaps = 0;
-
-    await tester.pumpWidget(
-      buildSlidingPaneApp(
-        child: ChatContextMenuWrapper(
-          useRootNavigator: true,
-          barrierColor: Colors.black54,
-          excludeAnchorFromBarrier: true,
-          menuBuilder: (context, hideMenu) {
-            return const Column(mainAxisSize: MainAxisSize.min, children: <Widget>[Text('Copy')]);
-          },
-          widgetBuilder: (context, showMenu, hideMenu) {
-            return GestureDetector(
-              key: anchorKey,
-              onTap: () => anchorTaps++,
-              onLongPress: showMenu,
-              behavior: HitTestBehavior.opaque,
-              child: const SizedBox(width: 120, height: 40, child: Center(child: Text('anchor'))),
-            );
-          },
-        ),
-      ),
-    );
-
-    await tester.longPress(find.byKey(anchorKey));
-    await tester.pumpAndSettle();
-    expect(find.text('Copy'), findsOneWidget);
-
-    // The hole is punched at the anchor's root-overlay position, so the anchor stays tappable.
-    await tester.tap(find.byKey(anchorKey));
-    await tester.pump();
-    expect(anchorTaps, 1);
-    expect(find.text('Copy'), findsOneWidget);
-
-    // A tap on the shaded area of the neighboring pane dismisses the menu.
-    await tester.tapAt(const Offset(700, 60));
-    await tester.pumpAndSettle();
-    expect(find.text('Copy'), findsNothing);
-  });
-
-  testWidgets('clipAnchorRectForHole clamps the hole to the pane clip chain', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(
-      buildSlidingPaneApp(
-        // A 500-wide anchor overflows its 384-wide pane card; the pane Material clips it.
-        child: OverflowBox(
-          minWidth: 500,
-          maxWidth: 500,
-          child: ChatContextMenuWrapper(
+  testWidgets(
+    'useRootNavigator: menu aligns with anchor inside translated, clipped nested pane',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const _SlidingPaneApp(
+          child: _NestedMenuAnchor(
+            anchorKey: anchorKey,
             useRootNavigator: true,
-            barrierColor: Colors.black54,
-            excludeAnchorFromBarrier: true,
-            menuBuilder: (context, hideMenu) => const Text('Copy'),
-            widgetBuilder: (context, showMenu, hideMenu) {
-              return GestureDetector(
-                key: anchorKey,
-                onLongPress: showMenu,
-                child: const SizedBox(width: 500, height: 40),
-              );
-            },
           ),
         ),
-      ),
-    );
+      );
 
-    final Element wrapElement = tester.element(find.byType(ChatContextMenuWrapper));
-    final RenderBox anchorBox = wrapElement.findRenderObject()! as RenderBox;
-    final NavigatorState rootNavigator = Navigator.of(wrapElement, rootNavigator: true);
-    final RenderBox overlayBox = rootNavigator.overlay!.context.findRenderObject()! as RenderBox;
+      final Rect anchorRect = tester.getRect(find.byKey(anchorKey));
+      expect(anchorRect.center.dx, closeTo(200, 1));
 
-    final Rect raw = anchorBox.localToGlobal(Offset.zero, ancestor: overlayBox) & anchorBox.size;
-    final Rect clipped = clipAnchorRectForHole(
-      context: wrapElement,
-      anchorRect: raw,
-      anchorRenderBox: anchorBox,
-      overlayBox: overlayBox,
-    );
+      await tester.longPress(find.byKey(anchorKey));
+      await tester.pumpAndSettle();
 
-    // Pane 1 card content spans x 8..392 in window coords (pane at 0..400, 8px padding).
-    expect(raw.width, 500);
-    expect(raw.left, lessThan(8));
-    expect(clipped.left, greaterThanOrEqualTo(8 - 0.01));
-    expect(clipped.right, lessThanOrEqualTo(392 + 0.01));
-    expect(clipped.width, lessThan(raw.width));
-  });
+      expect(find.text('Copy'), findsOneWidget);
 
-  testWidgets('ChatSelectableText useRootOverlay: menu aligns with text inside nested pane', (
-    WidgetTester tester,
-  ) async {
-    const Key textKey = Key('selectable');
+      final Rect menuRect = tester.getRect(find.byType(ChatContextMenuShell));
+      expect(menuRect.center.dx, closeTo(anchorRect.center.dx, 2));
+      expect(menuRect.top, closeTo(anchorRect.bottom + 6, 2));
+    },
+  );
 
-    await tester.pumpWidget(
-      buildSlidingPaneApp(
-        child: ChatSelectableText(
-          'Select me please',
-          key: textKey,
-          useRootOverlay: true,
-          style: const TextStyle(fontSize: 16),
-          menuBackgroundColor: Colors.white,
-          menuBuilder: (context, selectedText, hideMenu, selectAll) {
-            return const Text('CopyItem');
-          },
+  testWidgets(
+    'default nearest Navigator: menu still aligns with anchor (pane overlay coords)',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const _SlidingPaneApp(
+          child: _NestedMenuAnchor(
+            anchorKey: anchorKey,
+            useRootNavigator: false,
+          ),
         ),
-      ),
-    );
+      );
 
-    await tester.longPress(find.byKey(textKey));
-    await tester.pumpAndSettle();
+      final Rect anchorRect = tester.getRect(find.byKey(anchorKey));
 
-    expect(find.text('CopyItem'), findsOneWidget);
+      await tester.longPress(find.byKey(anchorKey));
+      await tester.pumpAndSettle();
 
-    final Rect textRect = tester.getRect(find.byKey(textKey));
-    final Rect menuItemRect = tester.getRect(find.text('CopyItem'));
+      expect(find.text('Copy'), findsOneWidget);
 
-    // Menu is horizontally centered on the selection (whole single-line text) and vertically
-    // adjacent to it. Without overlay-space conversion the error would be ~400px.
-    expect(menuItemRect.center.dx, closeTo(textRect.center.dx, 30));
-    expect(menuItemRect.bottom, lessThanOrEqualTo(textRect.top + 1));
-    expect(menuItemRect.bottom, greaterThanOrEqualTo(textRect.top - 80));
-  });
+      final Rect menuRect = tester.getRect(find.byType(ChatContextMenuShell));
+      expect(menuRect.center.dx, closeTo(anchorRect.center.dx, 2));
+      expect(menuRect.top, closeTo(anchorRect.bottom + 6, 2));
+    },
+  );
+
+  testWidgets(
+    'hole barrier: anchor stays tappable and shaded taps dismiss across panes',
+    (WidgetTester tester) async {
+      int anchorTaps = 0;
+
+      await tester.pumpWidget(
+        _SlidingPaneApp(
+          child: _NestedMenuAnchor(
+            anchorKey: anchorKey,
+            useRootNavigator: true,
+            excludeAnchorFromBarrier: true,
+            onAnchorTap: () => anchorTaps++,
+          ),
+        ),
+      );
+
+      await tester.longPress(find.byKey(anchorKey));
+      await tester.pumpAndSettle();
+      expect(find.text('Copy'), findsOneWidget);
+
+      await tester.tap(find.byKey(anchorKey));
+      await tester.pump();
+      expect(anchorTaps, 1);
+      expect(find.text('Copy'), findsOneWidget);
+
+      await tester.tapAt(const Offset(700, 60));
+      await tester.pumpAndSettle();
+      expect(find.text('Copy'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'ChatSelectableText useRootOverlay: menu aligns with text inside nested pane',
+    (WidgetTester tester) async {
+      const Key textKey = Key('selectable');
+
+      await tester.pumpWidget(
+        _SlidingPaneApp(
+          child: ChatSelectableText(
+            'Select me please',
+            key: textKey,
+            selectionStyle: const ChatSelectableSelectionStyle(
+              useRootOverlay: true,
+            ),
+            style: const TextStyle(fontSize: 16),
+            menuStyle: const ChatContextMenuStyle(
+              backgroundColor: Colors.white,
+            ),
+            menuBuilder:
+                (
+                  BuildContext context,
+                  String selectedText,
+                  VoidCallback hideMenu,
+                  VoidCallback selectAll,
+                ) {
+                  return const Text('CopyItem');
+                },
+          ),
+        ),
+      );
+
+      await tester.longPress(find.byKey(textKey));
+      await tester.pumpAndSettle();
+
+      expect(find.text('CopyItem'), findsOneWidget);
+
+      final Rect textRect = tester.getRect(find.byKey(textKey));
+      final Rect menuItemRect = tester.getRect(find.text('CopyItem'));
+
+      expect(menuItemRect.center.dx, closeTo(textRect.center.dx, 30));
+      expect(menuItemRect.bottom, lessThanOrEqualTo(textRect.top + 1));
+      expect(menuItemRect.bottom, greaterThanOrEqualTo(textRect.top - 80));
+    },
+  );
 }

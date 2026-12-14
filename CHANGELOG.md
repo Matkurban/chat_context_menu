@@ -1,3 +1,21 @@
+## 5.0.0
+
+### Breaking Changes ⚠️
+
+* **Pure `flutter/widgets.dart` Zero-Dependency Core**: Removed `material_ui` and `cupertino_ui` from `pubspec.yaml` dependencies. `lib/` now depends strictly on `flutter: sdk: flutter` (`package:flutter/widgets.dart` and core Flutter layers).
+* **Unified `ChatContextMenu` Widget**: Replaced `ChatContextMenuWrapper` with `ChatContextMenu(child: ...)` (built-in zero-intrusion gesture triggering via `RenderMenuTriggerBox`) and `ChatContextMenu.builder(anchorBuilder: (context, showMenu, hideMenu) => ..., menuBuilder: ...)` for custom manual triggers.
+* **Structured Configuration Objects**: Grouped flat styling, barrier, animation, trigger, and selection parameters into `ChatContextMenuStyle`, `ChatContextMenuBarrierStyle`, `ChatContextMenuAnimationConfig`, `ChatContextMenuTriggerConfig`, and `ChatSelectableSelectionStyle`.
+* **Removed Unused Trigger Enums**: Replaced `MobileTriggerMode` and `DesktopTriggerMode` with `ChatContextMenuTriggerConfig` and `ChatContextMenuChildHitBehavior` (`menuFirst` / `childFirst`).
+
+### New Features & Architecture Upgrades
+
+* **Zero-Intrusion Button & Nested Gesture Resolution**: Custom `RenderProxyBox` (`RenderMenuTriggerBox`) + `MenuTriggerHitTestEntry` intercepts hit-test arena entry so `ChatContextMenu` can wrap `ElevatedButton`, `IconButton`, `InkWell`, or bubbles with inner interactive buttons without modifying child code, while nested menus automatically yield to the innermost instance.
+* **Zero-Idle-Memory 10,000+ Chat List Architecture**: Idle items allocate zero `GestureRecognizer`, zero `TextPainter`, zero `CompositedTransformTarget`, zero `FocusNode`/`Shortcuts`, and zero `AnimationController`.
+* **Page-Level `ChatContextMenuGroupController` & `ChatContextMenuCoordinator`**: Manage thousands of list items from a single page-level controller keyed by lightweight `tag` with `O(visible mounted)` registration, plus global single-active-menu mutual exclusion.
+* **Enterprise IM UI Suite**: Added `ChatContextMenuTheme` / `ChatContextMenuThemeData` (`InheritedTheme` with automatic light/dark resolution), `ChatContextMenuPanel` (`grid` / `verticalList` / `horizontalBar` with `subActions` drill-down, badges, and shortcut hints), `ChatContextMenuReactionBar`, `ChatContextMenuShell` with `backdropBlurSigma` frosted glass, `barrierBlurSigma`, and `activeAnchorScale`.
+* **`ChatSelectableText.rich` & Zero-NPE Hardening**: Added rich `InlineSpan` selection, mobile `RawMagnifier` loupe, desktop `Ctrl/Cmd+C` / `Ctrl/Cmd+A` / `Escape` shortcuts, `ChatSelectableTextController`, UTF-16 surrogate-pair safe clamping, session-token guarded async callbacks, and `deactivate()` cleanup for virtualized lists.
+* **Strict Codebase Standards**: Full single-type-per-file architecture in `lib/`, zero Widget-returning helper methods across the repo, and 100% bilingual (Chinese + English) Dartdoc coverage.
+
 ## 4.2.0
 
 * **`ChatContextMenuPositionMode`** — Added menu positioning mode enum with `outside` (default, positions the menu outside the anchor widget or text selection) and `pointer` (positions the menu directly at the mouse click / touch press coordinate with the arrow pointing to the click position).

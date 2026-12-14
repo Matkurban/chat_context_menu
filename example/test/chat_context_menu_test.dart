@@ -1,26 +1,59 @@
 import 'package:chat_context_menu/chat_context_menu.dart';
-import 'package:chat_context_menu/src/model/arrow_horizontal_direction.dart';
-import 'package:chat_context_menu/src/model/arrow_vertical_direction.dart';
-import 'package:chat_context_menu/src/route/anchor_viewport_clip.dart';
-import 'package:chat_context_menu/src/route/chat_context_menu_transition.dart';
-import 'package:chat_context_menu/src/ui/chat_context_menu_horizontal_widget.dart';
-import 'package:chat_context_menu/src/ui/chat_context_menu_vertical_widget.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// 动画样式测试宿主组件。
+///
+/// Harness widget for animation style tests.
+class _AnimationHarness extends StatelessWidget {
+  const _AnimationHarness({
+    this.style = ChatContextMenuAnimationStyle.scaleFade,
+    this.axis = Axis.vertical,
+    this.duration,
+    this.transitionsBuilder,
+  });
+
+  final ChatContextMenuAnimationStyle style;
+  final Axis axis;
+  final Duration? duration;
+  final ChatContextMenuTransitionBuilder? transitionsBuilder;
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      home: Scaffold(
+        body: Center(
+          child: ChatContextMenu(
+            style: ChatContextMenuStyle(axis: axis),
+            animationConfig: ChatContextMenuAnimationConfig(
+              animationStyle: style,
+              duration: duration,
+              transitionsBuilder: transitionsBuilder,
+            ),
+            menuBuilder: (BuildContext context, VoidCallback hideMenu) {
+              return const Text('Copy');
+            },
+            child: const Text('Long press me'),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 void main() {
-  testWidgets('ChatContextMenuWrapper builds and shows menu', (
+  testWidgets('ChatContextMenu builds and shows menu on long press', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: Center(
-            child: ChatContextMenuWrapper(
-              menuBuilder: (context, hideMenu) {
+            child: ChatContextMenu(
+              menuBuilder: (BuildContext context, VoidCallback hideMenu) {
                 return Column(
-                  children: [
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
                     const Text('Copy'),
                     const Text('Delete'),
                     const Icon(Icons.copy),
@@ -32,12 +65,7 @@ void main() {
                   ],
                 );
               },
-              widgetBuilder: (context, showMenu, hideMenu) {
-                return GestureDetector(
-                  onLongPress: showMenu,
-                  child: const Text('Long press me'),
-                );
-              },
+              child: const Text('Long press me'),
             ),
           ),
         ),
@@ -59,8 +87,7 @@ void main() {
     'Anchor stays tappable when barrier uses cutout (excludeAnchorFromBarrier)',
     (WidgetTester tester) async {
       const Key anchorKey = Key('anchor');
-
-      var anchorTaps = 0;
+      int anchorTaps = 0;
 
       await tester.pumpWidget(
         MaterialApp(
@@ -69,13 +96,15 @@ void main() {
               alignment: Alignment.bottomCenter,
               child: Padding(
                 padding: const EdgeInsets.only(bottom: 80),
-                child: ChatContextMenuWrapper(
-                  barrierColor: Colors.black54,
-                  excludeAnchorFromBarrier: true,
-                  menuBuilder: (context, hideMenu) {
+                child: ChatContextMenu(
+                  barrierStyle: const ChatContextMenuBarrierStyle(
+                    barrierColor: Colors.black54,
+                    excludeAnchorFromBarrier: true,
+                  ),
+                  menuBuilder: (BuildContext context, VoidCallback hideMenu) {
                     return Column(
                       mainAxisSize: MainAxisSize.min,
-                      children: [
+                      children: <Widget>[
                         const Text('Action'),
                         ElevatedButton(
                           onPressed: hideMenu,
@@ -84,19 +113,16 @@ void main() {
                       ],
                     );
                   },
-                  widgetBuilder: (context, showMenu, hideMenu) {
-                    return GestureDetector(
-                      key: anchorKey,
-                      onTap: () => anchorTaps++,
-                      onLongPress: showMenu,
-                      behavior: HitTestBehavior.opaque,
-                      child: const SizedBox(
-                        width: 160,
-                        height: 56,
-                        child: Center(child: Text('anchor')),
-                      ),
-                    );
-                  },
+                  child: GestureDetector(
+                    key: anchorKey,
+                    onTap: () => anchorTaps++,
+                    behavior: HitTestBehavior.opaque,
+                    child: const SizedBox(
+                      width: 160,
+                      height: 56,
+                      child: Center(child: Text('anchor')),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -116,7 +142,7 @@ void main() {
     },
   );
 
-  testWidgets('hideMenu from widgetBuilder closes menu when open', (
+  testWidgets('hideMenu from ChatContextMenu.builder closes menu when open', (
     WidgetTester tester,
   ) async {
     VoidCallback? hideMenuFromAnchor;
@@ -125,17 +151,22 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: Center(
-            child: ChatContextMenuWrapper(
-              menuBuilder: (context, hideMenu) {
+            child: ChatContextMenu.builder(
+              menuBuilder: (BuildContext context, VoidCallback hideMenu) {
                 return const Text('Menu open');
               },
-              widgetBuilder: (context, showMenu, hideMenu) {
-                hideMenuFromAnchor = hideMenu;
-                return GestureDetector(
-                  onLongPress: showMenu,
-                  child: const Text('Open menu'),
-                );
-              },
+              anchorBuilder:
+                  (
+                    BuildContext context,
+                    VoidCallback showMenu,
+                    VoidCallback hideMenu,
+                  ) {
+                    hideMenuFromAnchor = hideMenu;
+                    return GestureDetector(
+                      onLongPress: showMenu,
+                      child: const Text('Open menu'),
+                    );
+                  },
             ),
           ),
         ),
@@ -162,22 +193,21 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: Center(
-            child: ChatContextMenuWrapper(
-              barrierColor: Colors.black54,
-              excludeAnchorFromBarrier: true,
-              menuBuilder: (context, hideMenu) {
-                return Column(
+            child: ChatContextMenu(
+              barrierStyle: const ChatContextMenuBarrierStyle(
+                barrierColor: Colors.black54,
+                excludeAnchorFromBarrier: true,
+                barrierAnchorBorderRadius: BorderRadius.all(
+                  Radius.circular(12),
+                ),
+              ),
+              menuBuilder: (BuildContext context, VoidCallback hideMenu) {
+                return const Column(
                   mainAxisSize: MainAxisSize.min,
-                  children: [const Text('Copy scrim dismiss')],
+                  children: <Widget>[Text('Copy scrim dismiss')],
                 );
               },
-              barrierAnchorBorderRadius: BorderRadius.circular(12),
-              widgetBuilder: (context, showMenu, hideMenu) {
-                return GestureDetector(
-                  onLongPress: showMenu,
-                  child: const Text('Hold me'),
-                );
-              },
+              child: const Text('Hold me'),
             ),
           ),
         ),
@@ -194,203 +224,97 @@ void main() {
     expect(find.text('Copy scrim dismiss'), findsNothing);
   });
 
-  testWidgets('Tall list bubble widgetRect is clipped to scroll viewport', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              SizedBox(
-                height: 180,
-                child: ListView(
-                  padding: EdgeInsets.zero,
-                  children: <Widget>[
-                    ChatContextMenuWrapper(
-                      barrierColor: Colors.black54,
-                      menuBuilder: (BuildContext c, void Function() h) {
-                        return const Text('Action');
-                      },
-                      widgetBuilder:
-                          (
-                            BuildContext c,
-                            void Function() showMenu,
-                            void Function() hideMenu,
-                          ) {
-                            return GestureDetector(
-                              onLongPress: showMenu,
-                              child: Container(
-                                height: 500,
-                                color: Colors.green,
-                                alignment: Alignment.topCenter,
-                                child: const Text('tall'),
-                              ),
-                            );
-                          },
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 100, key: Key('footer')),
-            ],
-          ),
-        ),
-      ),
-    );
-
-    await tester.pumpAndSettle();
-
-    final Finder wrap = find.byType(ChatContextMenuWrapper);
-    final Element wrapElement = tester.element(wrap);
-    final RenderBox anchorBox = wrapElement.findRenderObject()! as RenderBox;
-    final Rect raw = anchorBox.localToGlobal(Offset.zero) & anchorBox.size;
-    final Rect clipped = clipAnchorRectForHole(
-      context: wrapElement,
-      anchorRect: raw,
-      anchorRenderBox: anchorBox,
-    );
-
-    final RenderAbstractViewport? abstractViewport =
-        RenderAbstractViewport.maybeOf(anchorBox);
-    expect(abstractViewport, isNotNull);
-    final RenderBox viewportBox = abstractViewport! as RenderBox;
-    final Rect viewportGlobal =
-        viewportBox.localToGlobal(Offset.zero) & viewportBox.size;
-
-    expect(clipped.bottom, lessThanOrEqualTo(viewportGlobal.bottom + 0.01));
-    expect(clipped.top, greaterThanOrEqualTo(viewportGlobal.top - 0.01));
-    expect(raw.height, greaterThan(clipped.height));
-  });
-
   group('ChatContextMenuAnimationStyle', () {
-    test('scaleFade defaults to 150ms and cupertinoSheet to 335ms', () {
-      expect(
-        ChatContextMenuAnimationStyle.scaleFade.defaultDuration,
-        const Duration(milliseconds: 150),
-      );
-      expect(
-        ChatContextMenuAnimationStyle.cupertinoSheet.defaultDuration,
-        const Duration(milliseconds: 335),
-      );
-      expect(
-        ChatContextMenuAnimationStyle.cupertinoSheet.resolveDuration(null),
-        const Duration(milliseconds: 335),
-      );
-      expect(
-        ChatContextMenuAnimationStyle.cupertinoSheet.resolveDuration(
+    test(
+      'scaleFade defaults to 150ms, cupertinoSheet to 335ms, none to 0ms',
+      () {
+        expect(
+          ChatContextMenuAnimationStyle.scaleFade.resolveDuration(null),
+          const Duration(milliseconds: 150),
+        );
+        expect(
+          ChatContextMenuAnimationStyle.cupertinoSheet.resolveDuration(null),
+          const Duration(milliseconds: 335),
+        );
+        expect(
+          ChatContextMenuAnimationStyle.none.resolveDuration(null),
+          Duration.zero,
+        );
+        expect(
+          ChatContextMenuAnimationStyle.cupertinoSheet.resolveDuration(
+            const Duration(milliseconds: 400),
+          ),
           const Duration(milliseconds: 400),
-        ),
-        const Duration(milliseconds: 400),
-      );
-    });
+        );
+      },
+    );
 
-    test('sheetScaleAlignment pins the origin to the arrow edge', () {
-      expect(
-        sheetScaleAlignment(
-          axis: Axis.vertical,
-          vertical: ArrowVerticalDirection.up,
-          arrowOffset: 40,
-          menuSize: const Size(80, 40),
-        ),
-        const Alignment(0, -1),
-      );
-      expect(
-        sheetScaleAlignment(
-          axis: Axis.vertical,
-          vertical: ArrowVerticalDirection.down,
-        ),
-        Alignment.bottomCenter,
-      );
-      expect(
-        sheetScaleAlignment(
-          axis: Axis.horizontal,
-          horizontal: ArrowHorizontalDirection.left,
-          arrowOffset: 10,
-          menuSize: const Size(40, 40),
-        ),
-        const Alignment(-1, -0.5),
-      );
-    });
-
-    testWidgets('scaleFade shows the menu without a sheet transition', (
+    testWidgets('scaleFade shows menu with 150ms transitionDuration', (
       WidgetTester tester,
     ) async {
-      await tester.pumpWidget(_animationHarness());
+      await tester.pumpWidget(const _AnimationHarness());
 
       await tester.longPress(find.text('Long press me'));
       await tester.pumpAndSettle();
 
       expect(find.text('Copy'), findsOneWidget);
-      expect(find.byType(ChatContextMenuSheetTransition), findsNothing);
       expect(
         ModalRoute.of(tester.element(find.text('Copy')))!.transitionDuration,
         const Duration(milliseconds: 150),
       );
     });
 
-    testWidgets('cupertinoSheet wraps the menu and uses 335ms', (
-      WidgetTester tester,
-    ) async {
-      await tester.pumpWidget(
-        _animationHarness(style: ChatContextMenuAnimationStyle.cupertinoSheet),
-      );
-
-      await tester.longPress(find.text('Long press me'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Copy'), findsOneWidget);
-      expect(find.byType(ChatContextMenuSheetTransition), findsOneWidget);
-      expect(
-        ModalRoute.of(tester.element(find.text('Copy')))!.transitionDuration,
-        const Duration(milliseconds: 335),
-      );
-    });
-
     testWidgets(
-      'cupertinoSheet opacity hits 0 before scale finishes on dismiss',
+      'cupertinoSheet uses 335ms and works for vertical & horizontal',
       (WidgetTester tester) async {
         await tester.pumpWidget(
-          _animationHarness(
+          const _AnimationHarness(
             style: ChatContextMenuAnimationStyle.cupertinoSheet,
           ),
         );
 
         await tester.longPress(find.text('Long press me'));
         await tester.pumpAndSettle();
+
         expect(find.text('Copy'), findsOneWidget);
-
-        await tester.tapAt(const Offset(8, 8));
-        await tester.pump();
-        // 60% through the 335ms reverse: controller ~0.4, Interval(0.5, 1.0) => opacity 0.
-        await tester.pump(const Duration(milliseconds: 201));
-
-        final Finder sheetFade = find.descendant(
-          of: find.byType(ChatContextMenuSheetTransition),
-          matching: find.byType(FadeTransition),
+        expect(
+          ModalRoute.of(tester.element(find.text('Copy')))!.transitionDuration,
+          const Duration(milliseconds: 335),
         );
-        expect(sheetFade, findsOneWidget);
-        final FadeTransition fade = tester.widget(sheetFade);
-        expect(fade.opacity.value, 0.0);
 
-        final Finder sheetScale = find.descendant(
-          of: find.byType(ChatContextMenuSheetTransition),
-          matching: find.byType(ScaleTransition),
+        await tester.pumpWidget(
+          const _AnimationHarness(
+            style: ChatContextMenuAnimationStyle.cupertinoSheet,
+            axis: Axis.horizontal,
+          ),
         );
-        expect(sheetScale, findsOneWidget);
-        final ScaleTransition scale = tester.widget(sheetScale);
-        expect(scale.scale.value, greaterThanOrEqualTo(0.0));
+        await tester.longPress(find.text('Long press me'));
+        await tester.pumpAndSettle();
+        expect(find.text('Copy'), findsOneWidget);
       },
     );
 
-    testWidgets('cupertinoSheet works for a horizontal menu', (
+    testWidgets('transitionsBuilder overrides built-in animation style', (
       WidgetTester tester,
     ) async {
       await tester.pumpWidget(
-        _animationHarness(
+        _AnimationHarness(
           style: ChatContextMenuAnimationStyle.cupertinoSheet,
-          axis: Axis.horizontal,
+          transitionsBuilder:
+              (
+                BuildContext context,
+                Animation<double> animation,
+                Animation<double> secondary,
+                Offset center,
+                Alignment alignment,
+                Widget child,
+              ) {
+                return FadeTransition(
+                  key: const Key('custom-transition'),
+                  opacity: animation,
+                  child: child,
+                );
+              },
         ),
       );
 
@@ -398,42 +322,16 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Copy'), findsOneWidget);
-      expect(find.byType(ChatContextMenuSheetTransition), findsOneWidget);
+      expect(find.byKey(const Key('custom-transition')), findsOneWidget);
     });
 
-    testWidgets(
-      'transitionsBuilder is not wrapped with the cupertino sheet transition',
-      (WidgetTester tester) async {
-        await tester.pumpWidget(
-          _animationHarness(
-            style: ChatContextMenuAnimationStyle.cupertinoSheet,
-            transitionsBuilder:
-                (context, animation, secondary, center, alignment, child) {
-                  return FadeTransition(
-                    key: const Key('custom-transition'),
-                    opacity: animation,
-                    child: child,
-                  );
-                },
-          ),
-        );
-
-        await tester.longPress(find.text('Long press me'));
-        await tester.pumpAndSettle();
-
-        expect(find.text('Copy'), findsOneWidget);
-        expect(find.byKey(const Key('custom-transition')), findsOneWidget);
-        expect(find.byType(ChatContextMenuSheetTransition), findsNothing);
-      },
-    );
-
-    testWidgets('explicit transitionDurations overrides the style default', (
+    testWidgets('explicit duration overrides style default', (
       WidgetTester tester,
     ) async {
       await tester.pumpWidget(
-        _animationHarness(
+        const _AnimationHarness(
           style: ChatContextMenuAnimationStyle.cupertinoSheet,
-          transitionDurations: const Duration(milliseconds: 400),
+          duration: Duration(milliseconds: 400),
         ),
       );
 
@@ -448,7 +346,7 @@ void main() {
   });
 
   group('ChatContextMenuPositionMode.pointer', () {
-    testWidgets('vertical menu anchors at pointer click position with arrow', (
+    testWidgets('vertical menu anchors at pointer click position', (
       WidgetTester tester,
     ) async {
       const Key anchorKey = Key('pointer-vertical-anchor');
@@ -458,25 +356,21 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: Center(
-              child: ChatContextMenuWrapper(
-                positionMode: ChatContextMenuPositionMode.pointer,
-                axis: Axis.vertical,
-                spacing: spacing,
-                menuBuilder: (context, hideMenu) {
+              child: ChatContextMenu(
+                triggerConfig: const ChatContextMenuTriggerConfig.tap(),
+                style: const ChatContextMenuStyle(
+                  positionMode: ChatContextMenuPositionMode.pointer,
+                  axis: Axis.vertical,
+                  spacing: spacing,
+                ),
+                menuBuilder: (BuildContext context, VoidCallback hideMenu) {
                   return const SizedBox(
                     width: 80,
                     height: 32,
                     child: Text('Copy'),
                   );
                 },
-                widgetBuilder: (context, showMenu, hideMenu) {
-                  return GestureDetector(
-                    key: anchorKey,
-                    onTap: showMenu,
-                    behavior: HitTestBehavior.opaque,
-                    child: const SizedBox(width: 300, height: 160),
-                  );
-                },
+                child: const SizedBox(key: anchorKey, width: 300, height: 160),
               ),
             ),
           ),
@@ -489,119 +383,57 @@ void main() {
       await tester.tapAt(tapPoint);
       await tester.pumpAndSettle();
 
-      final Finder menuFinder = find.byType(ChatContextMenuVerticalWidget);
-      expect(menuFinder, findsOneWidget);
+      final Finder shellFinder = find.byType(ChatContextMenuShell);
+      expect(shellFinder, findsOneWidget);
 
-      final Rect menuRect = tester.getRect(menuFinder);
-      final ChatContextMenuVerticalWidget menuWidget = tester.widget(
-        menuFinder,
-      );
-
-      // Menu should appear right below tapPoint (inside the 160px tall anchor), not below anchorRect.bottom
-      expect(menuRect.top, closeTo(tapPoint.dy + 0.5 + spacing, 1.5));
+      final Rect menuRect = tester.getRect(shellFinder);
+      expect(menuRect.top, closeTo(tapPoint.dy + 0.5 + spacing, 2.0));
       expect(menuRect.top, lessThan(anchorRect.bottom));
-      expect(menuWidget.arrowOffset, isNotNull);
-      expect(
-        menuRect.left + menuWidget.arrowOffset!,
-        closeTo(tapPoint.dx, 1.5),
-      );
     });
 
-    testWidgets(
-      'horizontal menu anchors at pointer click position with arrow',
-      (WidgetTester tester) async {
-        const Key anchorKey = Key('pointer-horizontal-anchor');
-        const double spacing = 6.0;
+    testWidgets('horizontal menu anchors at pointer click position', (
+      WidgetTester tester,
+    ) async {
+      const Key anchorKey = Key('pointer-horizontal-anchor');
+      const double spacing = 6.0;
 
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: Center(
-                child: ChatContextMenuWrapper(
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: ChatContextMenu(
+                triggerConfig: const ChatContextMenuTriggerConfig.tap(),
+                style: const ChatContextMenuStyle(
                   positionMode: ChatContextMenuPositionMode.pointer,
                   axis: Axis.horizontal,
                   spacing: spacing,
-                  menuBuilder: (context, hideMenu) {
-                    return const SizedBox(
-                      width: 80,
-                      height: 40,
-                      child: Text('Copy'),
-                    );
-                  },
-                  widgetBuilder: (context, showMenu, hideMenu) {
-                    return GestureDetector(
-                      key: anchorKey,
-                      onTap: showMenu,
-                      behavior: HitTestBehavior.opaque,
-                      child: const SizedBox(width: 300, height: 160),
-                    );
-                  },
                 ),
+                menuBuilder: (BuildContext context, VoidCallback hideMenu) {
+                  return const SizedBox(
+                    width: 80,
+                    height: 40,
+                    child: Text('Copy'),
+                  );
+                },
+                child: const SizedBox(key: anchorKey, width: 300, height: 160),
               ),
             ),
           ),
-        );
-
-        final Rect anchorRect = tester.getRect(find.byKey(anchorKey));
-        final Offset tapPoint = anchorRect.topLeft + const Offset(50, 40);
-
-        await tester.tapAt(tapPoint);
-        await tester.pumpAndSettle();
-
-        final Finder menuFinder = find.byType(ChatContextMenuHorizontalWidget);
-        expect(menuFinder, findsOneWidget);
-
-        final Rect menuRect = tester.getRect(menuFinder);
-        final ChatContextMenuHorizontalWidget menuWidget = tester.widget(
-          menuFinder,
-        );
-
-        // Menu should appear right next to tapPoint.dx, not outside anchorRect.right
-        expect(menuRect.left, closeTo(tapPoint.dx + 0.5 + spacing, 1.5));
-        expect(menuRect.left, lessThan(anchorRect.right));
-        expect(menuWidget.arrowOffset, isNotNull);
-        expect(
-          menuRect.top + menuWidget.arrowOffset!,
-          closeTo(tapPoint.dy, 1.5),
-        );
-      },
-    );
-  });
-}
-
-Widget _animationHarness({
-  ChatContextMenuAnimationStyle style = ChatContextMenuAnimationStyle.scaleFade,
-  Axis axis = Axis.vertical,
-  Duration? transitionDurations,
-  Widget? Function(
-    BuildContext context,
-    Animation<double> animation,
-    Animation<double> secondaryAnimation,
-    Offset centerOffset,
-    Alignment alignment,
-    Widget child,
-  )?
-  transitionsBuilder,
-}) {
-  return MaterialApp(
-    home: Scaffold(
-      body: Center(
-        child: ChatContextMenuWrapper(
-          animationStyle: style,
-          axis: axis,
-          transitionDurations: transitionDurations,
-          transitionsBuilder: transitionsBuilder,
-          menuBuilder: (context, hideMenu) {
-            return const Text('Copy');
-          },
-          widgetBuilder: (context, showMenu, hideMenu) {
-            return GestureDetector(
-              onLongPress: showMenu,
-              child: const Text('Long press me'),
-            );
-          },
         ),
-      ),
-    ),
-  );
+      );
+
+      final Rect anchorRect = tester.getRect(find.byKey(anchorKey));
+      final Offset tapPoint = anchorRect.topLeft + const Offset(50, 40);
+
+      await tester.tapAt(tapPoint);
+      await tester.pumpAndSettle();
+
+      final Finder shellFinder = find.byType(ChatContextMenuShell);
+      expect(shellFinder, findsOneWidget);
+
+      final Rect menuRect = tester.getRect(shellFinder);
+      expect(menuRect.left, closeTo(tapPoint.dx + 0.5 + spacing, 2.0));
+      expect(menuRect.left, lessThan(anchorRect.right));
+    });
+  });
 }

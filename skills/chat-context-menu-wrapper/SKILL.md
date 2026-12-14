@@ -1,201 +1,100 @@
 ---
 name: chat-context-menu-wrapper
 description: >-
-  Use when implementing or editing ChatContextMenuWrapper, chat bubble
-  context menus, barrier cutouts, menu animation, ChatContextMenuAnimationStyle,
-  or ChatContextMenuHorizontalShape / ChatContextMenuVerticalShape.
+  Use when implementing or editing ChatContextMenu (v5.0.0), zero-intrusion
+  button/bubble context menus, ChatContextMenuGroupController for large chat
+  lists, built-in panels & emoji reactions, barrier cutouts, frosted glass,
+  ChatContextMenuTheme, or ChatContextMenuAnimationStyle / shapes.
 ---
 
-# ChatContextMenuWrapper
+# ChatContextMenu (v5.0.0)
 
 Import only the barrel. Never import `package:chat_context_menu/src/...`.
+`lib/` has **zero third-party dependencies** (`package:flutter/widgets.dart` only).
 
 ```dart
 import 'package:chat_context_menu/chat_context_menu.dart';
 ```
 
-This skill covers `ChatContextMenuWrapper` and the types it shares
-(`ChatContextMenuAnimationStyle`, builder typedefs, exported shapes). For
-selectable chat text, use `chat-context-menu-selectable-text`.
+This skill covers `ChatContextMenu`, `ChatContextMenu.builder`,
+`ChatContextMenuGroupController`, `ChatContextMenuController`,
+`ChatContextMenuTheme`, `ChatContextMenuPanel`, `ChatContextMenuReactionBar`,
+and shared config/enum/shape types. For selectable rich text, use
+`chat-context-menu-selectable-text`.
 
 ## Rules
 
-* Always pass **both** builders. `widgetBuilder` is `(context, showMenu, hideMenu)`
-  (three arguments since 3.0.0). `menuBuilder` is `(context, hideMenu)`.
-* Wire the trigger yourself on the anchor (`onLongPress`, `onPressed`, right-click).
-  `ChatContextMenuWrapper` has **no** trigger-mode constructor parameters.
-  Do not pass `MobileTriggerMode`, `DesktopTriggerMode`, or `barrierDismissible`.
-* Call `hideMenu()` from a menu item after the action. `hideMenu` from
-  `widgetBuilder` is a no-op when the menu is not open.
-* For a chat-bubble cutout: set a **non-transparent** `barrierColor` **and**
-  `excludeAnchorFromBarrier: true`. Match `barrierAnchorBorderRadius` to the
-  bubble radius. A transparent barrier never punches a hole, even if
-  `excludeAnchorFromBarrier` is true.
-* Nested Navigator / clipped desktop pane: `useRootNavigator: true`.
-* A non-null `transitionsBuilder` overrides both built-in animation styles.
-  Its signature **includes** `secondaryAnimation`. Duration override is
-  `transitionDurations` (plural).
-* Wrap only the visual anchor. The package measures the outer `Listener` around
-  `widgetBuilder`; wrapping a large parent makes an oversized hole.
-
-## Implement
-
-1. Add `chat_context_menu` and import the barrel.
-2. Wrap the anchor with `ChatContextMenuWrapper`.
-3. In `widgetBuilder`, return the bubble/button and call `showMenu` from the
-   intended gesture.
-4. In `menuBuilder`, return any widget (row, column, custom pane). Close with
-   `hideMenu()`.
-5. Tune barrier, axis, animation, and nested-navigator flags as needed.
-6. Before finishing, confirm the constructor against
-   [references/wrapper-api.md](references/wrapper-api.md). Do not copy README
-   property tables; they can lag the source.
+* **Zero-intrusion default constructor**: Wrap any interactive child (`FilledButton`, `IconButton`, `InkWell`, or bubble with inner buttons) directly via `ChatContextMenu(child: ..., actions: ..., menuBuilder: ...)`. No need to modify child callbacks.
+* **Gesture conflict control**: Configure `triggerConfig: ChatContextMenuTriggerConfig(...)` (`enableLongPress`, `enableSecondaryTap`, `enableTap`, `enableDoubleTap`, `childHitBehavior`).
+  * `ChatContextMenuChildHitBehavior.menuFirst` (default): enabled menu triggers win over child gestures of the same type; disabled triggers (e.g. single tap by default) pass through to child buttons cleanly. Innermost nested `ChatContextMenu` wins automatically.
+  * `ChatContextMenuChildHitBehavior.childFirst`: interactive child gestures enter the arena first.
+  * Use `ChatContextMenuTriggerConfig.tap()` when wrapping a tap-triggered `IconButton` in an `AppBar`.
+* **10,000+ chat lists (zero idle memory)**: Never create per-item `ChatContextMenuController` instances inside `ListView.builder`. Use a single page-level `ChatContextMenuGroupController` and pass `tag: message.id` + `groupController: _groupController` on each `ChatContextMenu`.
+* **Manual trigger mode**: Use `ChatContextMenu.builder(anchorBuilder: (context, showMenu, hideMenu) => ..., menuBuilder: ...)` when you want to invoke `showMenu` / `hideMenu` manually.
+* **Built-in panels & reactions**: Pass `actions: List<ChatContextMenuAction>` (supports `subActions` drill-down, `badge`, `shortcutLabel`, `isDestructive`) and/or `reactions: List<ChatContextMenuReaction>`, or pass `menuBuilder` for fully custom content.
+* **Barrier cutout & frosted glass**: Configure `barrierStyle: ChatContextMenuBarrierStyle(barrierColor: ..., excludeAnchorFromBarrier: true, barrierAnchorBorderRadius: ..., barrierBlurSigma: ..., activeAnchorScale: ...)` and `style: ChatContextMenuStyle(backdropBlurSigma: ...)`.
+* **Nested Navigator / clipped desktop pane**: Pass `useRootNavigator: true`.
+* **Animation**: Configure `animationConfig: ChatContextMenuAnimationConfig(animationStyle: ..., transitionDuration: ..., transitionsBuilder: ...)`.
 
 ## Examples
 
-### Long-press chat bubble
+### Zero-intrusion chat list with `ChatContextMenuGroupController`
 
 ```dart
-import 'package:chat_context_menu/chat_context_menu.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+final ChatContextMenuGroupController _groupController = ChatContextMenuGroupController();
 
-class MessageBubble extends StatelessWidget {
-  const MessageBubble({super.key, required this.text, required this.isMe});
-
-  final String text;
-  final bool isMe;
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme colors = Theme.of(context).colorScheme;
-    final BorderRadius bubbleRadius = BorderRadius.circular(8);
-
-    return Align(
-      alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
-      child: ChatContextMenuWrapper(
-        barrierColor: Colors.black26,
+ListView.builder(
+  itemCount: messages.length,
+  itemBuilder: (BuildContext context, int index) {
+    final msg = messages[index];
+    return ChatContextMenu(
+      tag: msg.id,
+      groupController: _groupController,
+      panelLayout: ChatContextMenuPanelLayout.grid,
+      barrierStyle: const ChatContextMenuBarrierStyle(
+        barrierColor: Color(0x52000000),
         excludeAnchorFromBarrier: true,
-        barrierAnchorBorderRadius: bubbleRadius,
-        backgroundColor: colors.surface,
-        borderRadius: BorderRadius.circular(10),
-        spacing: 2,
-        shadows: [
-          BoxShadow(
-            color: colors.onSurface.withValues(alpha: 0.15),
-            blurRadius: 32,
-          ),
-        ],
-        menuBuilder: (BuildContext context, VoidCallback hideMenu) {
-          return Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextButton(
-                onPressed: () {
-                  Clipboard.setData(ClipboardData(text: text));
-                  hideMenu();
-                },
-                child: const Text('Copy'),
-              ),
-              TextButton(onPressed: hideMenu, child: const Text('Delete')),
-            ],
-          );
-        },
-        widgetBuilder: (
-          BuildContext context,
-          VoidCallback showMenu,
-          VoidCallback hideMenu,
-        ) {
-          return GestureDetector(
-            onLongPress: showMenu,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: isMe ? colors.primary : colors.surfaceContainerHighest,
-                borderRadius: bubbleRadius,
-              ),
-              child: Text(
-                text,
-                style: TextStyle(color: isMe ? colors.onPrimary : null),
-              ),
-            ),
-          );
-        },
+        barrierAnchorBorderRadius: BorderRadius.all(Radius.circular(14)),
+        activeAnchorScale: 0.97,
       ),
-    );
-  }
-}
-```
-
-### AppBar action (set `topPadding` to 0)
-
-```dart
-ChatContextMenuWrapper(
-  backgroundColor: Theme.of(context).colorScheme.surface,
-  spacing: 0,
-  topPadding: 0,
-  widgetBuilder: (
-    BuildContext context,
-    VoidCallback showMenu,
-    VoidCallback hideMenu,
-  ) {
-    return IconButton(icon: const Icon(Icons.more_vert), onPressed: showMenu);
-  },
-  menuBuilder: (BuildContext context, VoidCallback hideMenu) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        TextButton(onPressed: hideMenu, child: const Text('Settings')),
+      animationConfig: const ChatContextMenuAnimationConfig(
+        animationStyle: ChatContextMenuAnimationStyle.cupertinoSheet,
+      ),
+      reactions: <ChatContextMenuReaction>[
+        for (final String emoji in const <String>['👍', '❤️', '😂', '🔥'])
+          ChatContextMenuReaction(id: emoji, emoji: emoji, onTap: () => toggleReaction(msg.id, emoji)),
       ],
+      actions: <ChatContextMenuAction>[
+        ChatContextMenuAction(label: 'Reply', icon: Icons.reply, onPressed: () => reply(msg)),
+        ChatContextMenuAction(label: 'Copy', icon: Icons.copy, onPressed: () => copy(msg)),
+        ChatContextMenuAction(
+          label: 'Delete',
+          icon: Icons.delete_outline,
+          isDestructive: true,
+          onPressed: () => delete(msg),
+        ),
+      ],
+      child: MessageBubble(message: msg),
     );
   },
 )
 ```
 
-### Built-in animation styles
+### AppBar `IconButton` (tap-triggered)
 
 ```dart
-ChatContextMenuWrapper(
-  animationStyle: ChatContextMenuAnimationStyle.cupertinoSheet,
-  // Optional: transitionDurations: const Duration(milliseconds: 400),
-  widgetBuilder: (context, showMenu, hideMenu) { /* ... */ },
-  menuBuilder: (context, hideMenu) { /* ... */ },
-)
-```
-
-### Nested Navigator / clipped pane
-
-```dart
-ChatContextMenuWrapper(
-  useRootNavigator: true,
-  widgetBuilder: (context, showMenu, hideMenu) { /* ... */ },
-  menuBuilder: (context, hideMenu) { /* ... */ },
-)
-```
-
-### Custom `transitionsBuilder` (note `secondaryAnimation`)
-
-```dart
-ChatContextMenuWrapper(
-  transitionsBuilder: (
-    BuildContext context,
-    Animation<double> animation,
-    Animation<double> secondaryAnimation,
-    Offset centerOffset,
-    Alignment alignment,
-    Widget child,
-  ) {
-    return FadeTransition(opacity: animation, child: child);
-  },
-  widgetBuilder: (context, showMenu, hideMenu) { /* ... */ },
-  menuBuilder: (context, hideMenu) { /* ... */ },
+ChatContextMenu(
+  triggerConfig: const ChatContextMenuTriggerConfig.tap(),
+  style: const ChatContextMenuStyle(topPadding: 0),
+  actions: <ChatContextMenuAction>[
+    ChatContextMenuAction(label: 'Settings', onPressed: openSettings),
+  ],
+  child: IconButton(icon: const Icon(Icons.more_vert), onPressed: () {}),
 )
 ```
 
 ## References
 
-* Constructor fields and `createState`: [references/wrapper-api.md](references/wrapper-api.md)
-* `ChatContextMenuAnimationStyle` and exported `ShapeBorder` types:
-  [references/animation-and-shapes-api.md](references/animation-and-shapes-api.md)
-* Typedefs and unused trigger enums:
-  [references/typedefs-and-enums.md](references/typedefs-and-enums.md)
+* Constructor fields, controllers, and theme: [references/wrapper-api.md](references/wrapper-api.md)
+* `ChatContextMenuAnimationStyle` and exported `ShapeBorder` types: [references/animation-and-shapes-api.md](references/animation-and-shapes-api.md)
+* Typedefs and enums: [references/typedefs-and-enums.md](references/typedefs-and-enums.md)
