@@ -28,10 +28,7 @@ class _PureWidgetsTestApp extends StatelessWidget {
           pageBuilder: (BuildContext ctx, Animation<double> a, Animation<double> b) => builder(ctx),
         );
       },
-      home: Directionality(
-        textDirection: TextDirection.ltr,
-        child: child,
-      ),
+      home: Directionality(textDirection: TextDirection.ltr, child: child),
     );
   }
 }
@@ -86,52 +83,50 @@ void main() {
     expect(selectedText, 'Hello https://flutter.dev world');
   });
 
-  testWidgets('ChatSelectableText mounts RawMagnifier during handle drag and removes it on release', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(
-      const _PureWidgetsTestApp(
-        child: Center(
-          child: SizedBox(
-            width: 280,
-            child: ChatSelectableText(
-              'Drag the selection handle to inspect the live RawMagnifier loupe.',
-              style: TextStyle(fontSize: 16, color: Color(0xFF111111)),
-              selectionStyle: ChatSelectableSelectionStyle(
-                enableMagnifier: true,
-                handleSize: 20,
+  testWidgets(
+    'ChatSelectableText mounts RawMagnifier during handle drag and removes it on release',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const _PureWidgetsTestApp(
+          child: Center(
+            child: SizedBox(
+              width: 280,
+              child: ChatSelectableText(
+                'Drag the selection handle to inspect the live RawMagnifier loupe.',
+                style: TextStyle(fontSize: 16, color: Color(0xFF111111)),
+                selectionStyle: ChatSelectableSelectionStyle(enableMagnifier: true, handleSize: 20),
               ),
             ),
           ),
         ),
-      ),
-    );
+      );
 
-    await tester.longPress(find.byType(ChatSelectableText));
-    await tester.pumpAndSettle();
-    expect(find.byType(RawMagnifier), findsNothing);
+      await tester.longPress(find.byType(ChatSelectableText));
+      await tester.pumpAndSettle();
+      expect(find.byType(RawMagnifier), findsNothing);
 
-    // Locate the first selection handle GestureDetector inside the overlay.
-    final Finder followers = find.byType(CompositedTransformFollower);
-    expect(followers, findsAtLeastNWidgets(2));
-    final Finder startHandle = find.descendant(
-      of: followers.first,
-      matching: find.byType(GestureDetector),
-    );
-    expect(startHandle, findsOneWidget);
+      // Locate the first selection handle GestureDetector inside the overlay.
+      final Finder followers = find.byType(CompositedTransformFollower);
+      expect(followers, findsAtLeastNWidgets(2));
+      final Finder startHandle = find.descendant(
+        of: followers.first,
+        matching: find.byType(GestureDetector),
+      );
+      expect(startHandle, findsOneWidget);
 
-    final Offset handleCenter = tester.getCenter(startHandle);
-    final TestGesture drag = await tester.startGesture(handleCenter);
-    await tester.pump();
-    await drag.moveBy(const Offset(24, 0));
-    await tester.pump();
+      final Offset handleCenter = tester.getCenter(startHandle);
+      final TestGesture drag = await tester.startGesture(handleCenter);
+      await tester.pump();
+      await drag.moveBy(const Offset(24, 0));
+      await tester.pump();
 
-    expect(find.byType(RawMagnifier), findsOneWidget);
+      expect(find.byType(RawMagnifier), findsOneWidget);
 
-    await drag.up();
-    await tester.pumpAndSettle();
-    expect(find.byType(RawMagnifier), findsNothing);
-  });
+      await drag.up();
+      await tester.pumpAndSettle();
+      expect(find.byType(RawMagnifier), findsNothing);
+    },
+  );
 
   testWidgets('ChatSelectableText handles Cmd/Ctrl+A, Cmd/Ctrl+C, and Escape shortcuts', (
     WidgetTester tester,
@@ -246,15 +241,16 @@ void main() {
                     color: Color(0xFF111111),
                     decoration: TextDecoration.none,
                   ),
-                  menuBuilder: (
-                    BuildContext menuContext,
-                    String selectedText,
-                    VoidCallback hideMenu,
-                    VoidCallback selectAll,
-                  ) {
-                    selectableMenuTextStyle = DefaultTextStyle.of(menuContext).style;
-                    return const Text('Selectable Menu Item');
-                  },
+                  menuBuilder:
+                      (
+                        BuildContext menuContext,
+                        String selectedText,
+                        VoidCallback hideMenu,
+                        VoidCallback selectAll,
+                      ) {
+                        selectableMenuTextStyle = DefaultTextStyle.of(menuContext).style;
+                        return const Text('Selectable Menu Item');
+                      },
                 ),
               ],
             ),

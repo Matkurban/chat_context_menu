@@ -246,9 +246,7 @@ void main() {
                     label: 'Themed Action',
                     icon: CupertinoIcons.doc_on_doc,
                     badge: 'HOT',
-                    subActions: <ChatContextMenuAction>[
-                      ChatContextMenuAction(label: 'Sub Item'),
-                    ],
+                    subActions: <ChatContextMenuAction>[ChatContextMenuAction(label: 'Sub Item')],
                   ),
                 ],
                 child: const SizedBox(

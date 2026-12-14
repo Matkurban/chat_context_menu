@@ -246,10 +246,7 @@ class _ChatContextMenuActionTileState extends State<ChatContextMenuActionTile> {
           onTapCancel: enabled ? () => setState(() => _pressed = false) : null,
           onTap: enabled ? _trigger : null,
           child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: backgroundColor,
-              borderRadius: theme.tileBorderRadius,
-            ),
+            decoration: BoxDecoration(color: backgroundColor, borderRadius: theme.tileBorderRadius),
             child: content,
           ),
         ),

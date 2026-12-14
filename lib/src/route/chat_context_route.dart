@@ -351,10 +351,7 @@ class ChatContextRoute<T> extends PageRoute<T> {
     return capturedThemes.wrap(
       ChatContextMenuTheme(
         data: themeData,
-        child: DefaultTextStyle.merge(
-          style: themeData.resolvedDefaultTextStyle,
-          child: content,
-        ),
+        child: DefaultTextStyle.merge(style: themeData.resolvedDefaultTextStyle, child: content),
       ),
     );
   }

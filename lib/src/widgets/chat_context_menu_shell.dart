@@ -145,7 +145,9 @@ class ChatContextMenuShell extends StatelessWidget {
       style: theme.resolvedDefaultTextStyle,
       child: Padding(
         padding: padding,
-        child: constraints == null ? child : ConstrainedBox(constraints: constraints!, child: child),
+        child: constraints == null
+            ? child
+            : ConstrainedBox(constraints: constraints!, child: child),
       ),
     );
 

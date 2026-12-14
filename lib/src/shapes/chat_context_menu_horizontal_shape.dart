@@ -112,9 +112,7 @@ class ChatContextMenuHorizontalShape extends ShapeBorder {
     final double safeMargin = cornerMargin + arrowWidth / 2;
     final double minY = top + safeMargin;
     final double maxY = bottom - safeMargin;
-    final double arrowY = minY <= maxY
-        ? (top + arrowOffset).clamp(minY, maxY)
-        : (top + bottom) / 2;
+    final double arrowY = minY <= maxY ? (top + arrowOffset).clamp(minY, maxY) : (top + bottom) / 2;
     final Path arrowPath = Path();
     switch (arrowDirection) {
       case ArrowHorizontalDirection.left:

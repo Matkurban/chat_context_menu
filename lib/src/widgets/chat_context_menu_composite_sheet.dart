@@ -152,7 +152,8 @@ class ChatContextMenuCompositeSheet extends StatelessWidget {
               ? rawBody
               : ChatContextMenuShell(
                   backgroundColor: resolvedBackgroundColor ?? theme.surfaceColor,
-                  borderRadius: resolvedBorderRadius ?? shellStyle.borderRadius ?? theme.borderRadius,
+                  borderRadius:
+                      resolvedBorderRadius ?? shellStyle.borderRadius ?? theme.borderRadius,
                   border: shellStyle.border,
                   padding: shellStyle.padding,
                   shadows: resolvedShadows ?? theme.shadows,
@@ -196,9 +197,6 @@ class ChatContextMenuCompositeSheet extends StatelessWidget {
       }
     }
 
-    return DefaultTextStyle.merge(
-      style: theme.resolvedDefaultTextStyle,
-      child: content,
-    );
+    return DefaultTextStyle.merge(style: theme.resolvedDefaultTextStyle, child: content);
   }
 }

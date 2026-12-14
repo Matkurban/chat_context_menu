@@ -248,10 +248,7 @@ void main() {
 }
 
 class _ParentListenerListHarness extends StatefulWidget {
-  const _ParentListenerListHarness({
-    required this.scrollController,
-    required this.textController,
-  });
+  const _ParentListenerListHarness({required this.scrollController, required this.textController});
 
   final ScrollController scrollController;
   final ChatSelectableTextController textController;

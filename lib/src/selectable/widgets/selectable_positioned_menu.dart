@@ -287,8 +287,14 @@ class SelectablePositionedMenu extends StatelessWidget {
     );
 
     final Size visualMenuSize = style.axis == Axis.horizontal
-        ? Size(geometry.constrainedSize.width + effectiveArrowHeight, geometry.constrainedSize.height)
-        : Size(geometry.constrainedSize.width, geometry.constrainedSize.height + effectiveArrowHeight);
+        ? Size(
+            geometry.constrainedSize.width + effectiveArrowHeight,
+            geometry.constrainedSize.height,
+          )
+        : Size(
+            geometry.constrainedSize.width,
+            geometry.constrainedSize.height + effectiveArrowHeight,
+          );
 
     final Widget animatedMenu;
     if (animationConfig.transitionsBuilder != null) {
