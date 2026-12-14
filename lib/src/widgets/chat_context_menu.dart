@@ -268,7 +268,12 @@ class _ChatContextMenuState extends State<ChatContextMenu> implements ChatContex
       from: context,
       to: navigator.overlay?.context ?? navigator.context,
     );
-    final Widget? customContent = widget.menuBuilder?.call(context, _hideMenuFromBuilder);
+    final Widget? customContent = widget.menuBuilder == null
+        ? null
+        : Builder(
+            builder: (BuildContext menuContext) =>
+                widget.menuBuilder!(menuContext, _hideMenuFromBuilder),
+          );
 
     final ChatContextRoute<Object?> route = ChatContextRoute<Object?>(
       widgetRect: widgetRect,

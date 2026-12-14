@@ -302,7 +302,12 @@ class _ChatSelectableTextState extends State<ChatSelectableText>
       isActive: () => _isActive,
       getSelection: () => _selection,
       getLayerLink: () => _layerLink,
-      buildCustomContent: () => widget.menuBuilder?.call(context, selectedText, _hideMenu, selectAll),
+      buildCustomContent: () => widget.menuBuilder == null
+          ? null
+          : Builder(
+              builder: (BuildContext menuContext) =>
+                  widget.menuBuilder!(menuContext, selectedText, _hideMenu, selectAll),
+            ),
       resolveActions: _resolveMenuActions,
       ensureLayout: _ensureLayoutFromRenderBox,
       getTextGlobalOffset: _getTextGlobalOffset,
@@ -652,10 +657,11 @@ class _ChatSelectableTextState extends State<ChatSelectableText>
     }
   }
 
-  /// 复制选中文本至剪贴板 / Copies selected text to clipboard.
+  /// 复制选中文本至剪贴板并关闭选区 / Copies selected text to clipboard and dismisses selection.
   void _copySelectedText() {
     final String text = selectedText;
     if (text.isNotEmpty) Clipboard.setData(ClipboardData(text: text));
+    _hideMenu();
   }
 
   @override

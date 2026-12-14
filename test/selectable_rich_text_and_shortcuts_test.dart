@@ -77,6 +77,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(linkTapped, isTrue);
 
+    // Advance past kDoubleTapTimeout so the next gesture is a fresh long-press.
+    await tester.pump(const Duration(milliseconds: 500));
+
     // Long-press activates selection and extracts full rich plain text.
     await tester.longPress(find.byType(ChatSelectableText));
     await tester.pumpAndSettle();
@@ -108,11 +111,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(RawMagnifier), findsNothing);
 
-    // Locate the first selection handle CompositedTransformFollower inside the overlay.
+    // Locate the first selection handle GestureDetector inside the overlay.
     final Finder followers = find.byType(CompositedTransformFollower);
     expect(followers, findsAtLeastNWidgets(2));
+    final Finder startHandle = find.descendant(
+      of: followers.first,
+      matching: find.byType(GestureDetector),
+    );
+    expect(startHandle, findsOneWidget);
 
-    final Offset handleCenter = tester.getCenter(followers.first);
+    final Offset handleCenter = tester.getCenter(startHandle);
     final TestGesture drag = await tester.startGesture(handleCenter);
     await tester.pump();
     await drag.moveBy(const Offset(24, 0));
@@ -265,7 +273,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verify ChatSelectableText overlay DefaultTextStyle.
-      await tester.longPress(find.text('Selectable Regression Target'));
+      await tester.longPress(find.byType(ChatSelectableText));
       await tester.pumpAndSettle();
       expect(selectableMenuTextStyle, isNotNull);
       expect(selectableMenuTextStyle!.decoration, TextDecoration.none);

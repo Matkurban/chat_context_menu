@@ -123,8 +123,11 @@ class SelectableOverlayCoordinator {
   /// 菜单首帧离屏测量 [GlobalKey] / [GlobalKey] used to measure menu size on initial hidden pass.
   final GlobalKey _menuMeasureKey = GlobalKey();
 
-  /// 单调递增会话令牌 / Monotonic session token invalidating stale async callbacks.
+  /// 单调递增会话令牌（用于整次选区生命周期） / Monotonic session token invalidating stale overlay entries across selection sessions.
   int _sessionToken = 0;
+
+  /// 单调递增菜单令牌（独立作废旧菜单测量与动画回调，不影响同会话的手柄与遮罩） / Monotonic menu token invalidating stale menu measurement callbacks without invalidating handles or barrier.
+  int _menuToken = 0;
 
   /// 透明遮罩浮层条目 / Transparent dismiss barrier overlay entry.
   OverlayEntry? _barrierEntry;
@@ -196,6 +199,23 @@ class SelectableOverlayCoordinator {
   /// - Overlay 局部坐标 / Offset in overlay coordinates.
   Offset _globalToOverlay(Offset global) => _overlayRenderBox()?.globalToLocal(global) ?? global;
 
+  /// 判断全局坐标 [globalPosition] 是否落在宿主可选择文本矩形范围内（避免三击选段或选区内重选被透明遮罩误关闭）。
+  ///
+  /// Returns `true` if [globalPosition] lies inside the host text widget's global bounds so in-text taps and triple-clicks are not dismissed by the barrier.
+  ///
+  /// **参数 / Parameters:**
+  /// - [globalPosition]: 指针全局坐标 / Global pointer coordinate.
+  ///
+  /// **返回值 / Returns:**
+  /// - 是否位于文本区域内 / Whether the coordinate is inside the text bounds.
+  bool _isPointInsideText(Offset globalPosition) {
+    if (!isMounted()) return false;
+    final RenderBox? renderBox = getContext().findRenderObject() as RenderBox?;
+    if (renderBox == null || !renderBox.attached || !renderBox.hasSize) return false;
+    final Rect textGlobalRect = renderBox.localToGlobal(Offset.zero) & renderBox.size;
+    return textGlobalRect.contains(globalPosition);
+  }
+
   /// 插入全屏透明点击关闭遮罩层 / Inserts the transparent dismiss barrier overlay entry.
   void showBarrier() {
     _safeRemoveEntry(_barrierEntry);
@@ -209,7 +229,11 @@ class SelectableOverlayCoordinator {
         return Positioned.fill(
           child: GestureDetector(
             behavior: HitTestBehavior.translucent,
-            onTap: onHideRequested,
+            onTapUp: (TapUpDetails details) {
+              if (!_isPointInsideText(details.globalPosition)) {
+                onHideRequested();
+              }
+            },
             child: const SizedBox.expand(),
           ),
         );
@@ -327,7 +351,8 @@ class SelectableOverlayCoordinator {
     final OverlayState? overlay = _maybeTargetOverlay();
     if (overlay == null) return;
 
-    final int token = ++_sessionToken;
+    final int sessionToken = _sessionToken;
+    final int menuToken = ++_menuToken;
     final ChatContextMenuAnimationConfig animConfig = getWidget().animationConfig;
     final AnimationController controller = AnimationController(
       vsync: vsync,
@@ -347,7 +372,8 @@ class SelectableOverlayCoordinator {
         final TextSelection selection = getSelection();
         if (!isMounted() ||
             !isActive() ||
-            token != _sessionToken ||
+            sessionToken != _sessionToken ||
+            menuToken != _menuToken ||
             selection.isCollapsed ||
             activeController == null) {
           return const SizedBox.shrink();
@@ -427,7 +453,9 @@ class SelectableOverlayCoordinator {
 
     overlay.insert(_menuEntry!);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!isMounted() || token != _sessionToken || !isActive()) return;
+      if (!isMounted() || sessionToken != _sessionToken || menuToken != _menuToken || !isActive()) {
+        return;
+      }
       final RenderBox? renderBox = _menuMeasureKey.currentContext?.findRenderObject() as RenderBox?;
       if (renderBox != null && renderBox.hasSize) {
         _menuSize = renderBox.size;
@@ -489,6 +517,7 @@ class SelectableOverlayCoordinator {
   /// 一次性安全清理全部浮层并作废令牌 / Safely removes all overlays and invalidates session token.
   void removeAll() {
     _sessionToken++;
+    _menuToken++;
     removeHandleEntries();
     removeMagnifierEntry();
     removeMenuEntry();
