@@ -42,9 +42,17 @@ class ChatContextMenuSheetTransition extends StatefulWidget {
   State<ChatContextMenuSheetTransition> createState() => _ChatContextMenuSheetTransitionState();
 }
 
+/// [ChatContextMenuSheetTransition] 的状态实现，负责绑定与回收缩放和透明度曲线动画。
+///
+/// State for [ChatContextMenuSheetTransition], binding and disposing curved scale and opacity animations.
 class _ChatContextMenuSheetTransitionState extends State<ChatContextMenuSheetTransition> {
+  /// 弹性缩放曲线动画 / Curved scale animation (`easeOutBack` / `easeInBack`).
   late CurvedAnimation _scale;
+
+  /// 透明度淡入淡出曲线动画 / Curved opacity animation.
   late CurvedAnimation _opacity;
+
+  /// 防止回弹过冲负值的安全缩放动画 / Non-negative clamped scale animation.
   late Animation<double> _clampedScale;
 
   @override
@@ -53,6 +61,7 @@ class _ChatContextMenuSheetTransitionState extends State<ChatContextMenuSheetTra
     _bindAnimations();
   }
 
+  /// 将父级驱动动画绑定到缩放与透明度曲线动画 / Binds [widget.animation] to scale and opacity curved animations.
   void _bindAnimations() {
     _scale = CurvedAnimation(
       parent: widget.animation,

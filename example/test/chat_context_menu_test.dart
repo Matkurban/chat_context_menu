@@ -282,6 +282,9 @@ void main() {
           const Duration(milliseconds: 335),
         );
 
+        await tester.tapAt(const Offset(10, 10));
+        await tester.pumpAndSettle();
+
         await tester.pumpWidget(
           const _AnimationHarness(
             style: ChatContextMenuAnimationStyle.cupertinoSheet,

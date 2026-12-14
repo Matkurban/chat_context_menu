@@ -35,7 +35,13 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
+/// [HomePage] 的状态管理类。
+///
+/// State class for [HomePage].
 class _HomePageState extends State<HomePage> {
+  /// 当前选中的底部导航标签索引。
+  ///
+  /// Currently selected bottom navigation tab index.
   int _selectedIndex = 0;
 
   @override

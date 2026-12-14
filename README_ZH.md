@@ -1,6 +1,6 @@
 # chat_context_menu
 
-企业级、**零第三方依赖**的 Flutter 聊天上下文菜单与高性能可选择富文本套件（`lib/` 仅依赖 `package:flutter/widgets.dart`，完全不引入 `material` 或 `cupertino`）。
+企业级轻量 Flutter 聊天上下文菜单与高性能可选择富文本套件（`lib/` 基于 `package:flutter/widgets.dart` 与官方 `CupertinoIcons`，完全不依赖 `material`）。
 
 专为即时通讯（IM）、万级消息长列表、桌面多栏嵌套路由与复杂交互气泡打造。
 
@@ -12,9 +12,9 @@
 - **万级聊天列表零闲置内存开销（Lazy-On-Demand）**：未激活的列表项**零 `Controller`、零 `GestureRecognizer`、零 `TextPainter`、零 `CompositedTransformTarget`（GPU `LeaderLayer`）、零 `FocusNode`/`Shortcuts`、零 `AnimationController`**；仅在用户真正按压/选中某条消息时按需创建，关闭立即释放。
 - **页面级单实例 `ChatContextMenuGroupController`**：整页 `ListView.builder` 只需 1 个控制器，通过轻量业务 `tag`（如消息 ID）统一调度 `showMenu(tag)` / `hideMenu()` / `isOpen(tag)`，仅维持可见挂载项的 `O(visible)` 注册表。
 - **开箱即用的企业级 IM 套件**：
-  - `ChatContextMenuTheme`（`InheritedTheme`）自动适配系统亮暗主题。
-  - 内置 `ChatContextMenuPanel`（`grid` 宫格、`verticalList` 纵向列表、`horizontalBar` 横向工具栏），支持角标、快捷键提示、危险操作配色及 `subActions` 二级子菜单下钻。
-  - 内置 `ChatContextMenuReactionBar` Emoji 快速回应栏与更多按钮。
+  - `ChatContextMenuTheme`（`InheritedTheme`）自动适配系统亮暗主题，并结合 `InheritedTheme.capture` 与干净的 `DefaultTextStyle` 隔离彻底消除纯 `WidgetsApp` 黄色双下划线。
+  - 内置 `ChatContextMenuPanel`（`grid` 宫格、`verticalList` 纵向列表、`horizontalBar` 横向工具栏），统一使用官方 `CupertinoIcons`，支持角标、快捷键提示、危险操作配色及 `subActions` 二级子菜单下钻。
+  - iOS / Telegram 风格**双层分离悬浮布局**：`ChatContextMenuReactionBar` 作为独立悬浮胶囊栏（自带毛玻璃模糊）与带箭头的 `ChatContextMenuShell` 操作面板分离展示。
   - 支持毛玻璃模糊（`backdropBlurSigma` / `barrierBlurSigma`）、遮罩锚点镂空（`excludeAnchorFromBarrier`）及滚动视口/裁剪祖先求交、锚点按压缩放（`activeAnchorScale`）。
   - `ChatSelectableText` 与 `ChatSelectableText.rich` 富文本选区，支持拖拽手柄、移动端 `RawMagnifier` 放大镜、边缘自动滚动、鼠标拖拽/双击/三击/右键、桌面 `Ctrl/Cmd+C` / `Ctrl/Cmd+A` / `Escape` 快捷键，全面消除空指针与生命周期崩溃。
   - 保留 `ChatContextMenu.builder(anchorBuilder: (context, showMenu, hideMenu) => ...)` 满足手动触发需求。
@@ -159,7 +159,7 @@ ChatSelectableText.rich(
       onCloseMenu: hideMenu,
       actions: <ChatContextMenuAction>[
         ChatContextMenuAction(label: '复制', onPressed: () => copy(selectedText)),
-        ChatContextMenuAction(label: '全选', closeMenuOnTap: false, onPressed: selectAll),
+        ChatContextMenuAction(label: '全选', autoDismiss: false, onPressed: selectAll),
       ],
     );
   },
@@ -192,4 +192,4 @@ ChatContextMenuTheme(
 - `ChatContextMenuWrapper` 升级为 `ChatContextMenu`（直接包裹 `child:`，内置零冲突手势触发）与 `ChatContextMenu.builder(anchorBuilder: ..., menuBuilder: ...)`（保留手动触发模式）。
 - 原本扁平的样式、遮罩与动画参数统一收敛为 `style`（`ChatSelectableText` 中为 `menuStyle`）、`barrierStyle`、`animationConfig`、`triggerConfig` 与 `selectionStyle`。
 - 移除未使用的 `MobileTriggerMode` 与 `DesktopTriggerMode`，改用 `ChatContextMenuTriggerConfig` 与 `ChatContextMenuChildHitBehavior`。
-- `lib/` 彻底移除对 `material_ui` 与 `cupertino_ui` 的依赖，完全基于纯 `package:flutter/widgets.dart` 实现。
+- `lib/` 移除 `material_ui` 以及已废弃的 `flutter/material.dart` / `flutter/cupertino.dart` 导入，核心组件基于 `package:flutter/widgets.dart` 构建，并按需仅引入 `package:cupertino_ui/cupertino_ui.dart` 的 `CupertinoIcons`。

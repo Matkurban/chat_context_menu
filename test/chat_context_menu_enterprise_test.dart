@@ -1,4 +1,5 @@
 import 'package:chat_context_menu/chat_context_menu.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -132,7 +133,7 @@ void main() {
 
     await tester.tap(find.text('React Target'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('+'));
+    await tester.tap(find.byIcon(CupertinoIcons.add));
     await tester.pumpAndSettle();
     expect(moreTapped, isTrue);
   });

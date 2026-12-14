@@ -82,8 +82,18 @@ class ChatContextMenuThemeData {
         BoxShadow(color: Color(0x1A000000), blurRadius: 20, offset: Offset(0, 8)),
         BoxShadow(color: Color(0x0D000000), blurRadius: 4, offset: Offset(0, 1)),
       ],
-      labelStyle: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, height: 1.25),
-      shortcutStyle: TextStyle(fontSize: 11, fontWeight: FontWeight.w400, height: 1.2),
+      labelStyle: TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w500,
+        height: 1.25,
+        decoration: TextDecoration.none,
+      ),
+      shortcutStyle: TextStyle(
+        fontSize: 11,
+        fontWeight: FontWeight.w400,
+        height: 1.2,
+        decoration: TextDecoration.none,
+      ),
     );
   }
 
@@ -116,8 +126,18 @@ class ChatContextMenuThemeData {
         BoxShadow(color: Color(0x52000000), blurRadius: 24, offset: Offset(0, 10)),
         BoxShadow(color: Color(0x26000000), blurRadius: 6, offset: Offset(0, 2)),
       ],
-      labelStyle: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, height: 1.25),
-      shortcutStyle: TextStyle(fontSize: 11, fontWeight: FontWeight.w400, height: 1.2),
+      labelStyle: TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w500,
+        height: 1.25,
+        decoration: TextDecoration.none,
+      ),
+      shortcutStyle: TextStyle(
+        fontSize: 11,
+        fontWeight: FontWeight.w400,
+        height: 1.2,
+        decoration: TextDecoration.none,
+      ),
     );
   }
 

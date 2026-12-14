@@ -37,13 +37,34 @@ class SelectableRichTextPage extends StatefulWidget {
   State<SelectableRichTextPage> createState() => _SelectableRichTextPageState();
 }
 
+/// [SelectableRichTextPage] 的状态管理类。
+///
+/// State class for [SelectableRichTextPage].
 class _SelectableRichTextPageState extends State<SelectableRichTextPage> {
+  /// 富文本内嵌超链接的点击手势识别器。
+  ///
+  /// Tap gesture recognizer for the inline rich-text hyperlink.
   final TapGestureRecognizer _linkRecognizer = TapGestureRecognizer();
+
+  /// 富文本示例气泡的程序化选区控制器。
+  ///
+  /// Programmatic selection controller for the rich-text bubble.
   final ChatSelectableTextController _richController =
       ChatSelectableTextController();
 
+  /// 是否启用手柄拖拽实时放大镜。
+  ///
+  /// Whether the live handle drag magnifier is enabled.
   bool _enableMagnifier = true;
+
+  /// 激活选区时是否默认全选。
+  ///
+  /// Whether activating selection selects all text by default.
   bool _selectAllOnActivate = true;
+
+  /// 顶部状态栏展示的选区或交互预览文案。
+  ///
+  /// Status banner preview showing the active selection or interaction.
   String _selectedPreview =
       'Long-press, double-click, triple-click, right-click, or drag to select.';
 

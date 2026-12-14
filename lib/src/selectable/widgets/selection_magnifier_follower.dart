@@ -44,6 +44,7 @@ class SelectionMagnifierFollower extends StatelessWidget {
   /// Magnification scale factor.
   final double magnificationScale;
 
+  /// 放大镜相对当前手指焦点的垂直抬升距离 / Vertical lift keeping the lens above the user's finger.
   static const double _verticalLift = 52.0;
 
   @override

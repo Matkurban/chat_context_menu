@@ -127,13 +127,29 @@ class ChatContextMenuVerticalLayout extends StatefulWidget {
   State<ChatContextMenuVerticalLayout> createState() => _ChatContextMenuVerticalLayoutState();
 }
 
+/// [ChatContextMenuVerticalLayout] 的状态实现，负责离屏首帧测量与视口变化时的安全重算。
+///
+/// State for [ChatContextMenuVerticalLayout], managing initial measurement and viewport-change recalculation.
 class _ChatContextMenuVerticalLayoutState extends State<ChatContextMenuVerticalLayout> {
+  /// 首帧测量菜单内容尺寸使用的 [GlobalKey] / [GlobalKey] used to measure menu size on the initial frame.
   final GlobalKey _childKey = GlobalKey();
+
+  /// 计算得到的最终菜单定位几何结果 / Computed layout geometry for positioning the menu.
   MenuLayoutGeometry? _geometry;
+
+  /// 最近一次测量得到的菜单内容尺寸 / Last measured size of the menu content.
   Size? _lastMeasuredSize;
+
+  /// 上次计算时的屏幕视口尺寸 / Last observed `MediaQuery.size`.
   Size? _lastViewportSize;
+
+  /// 上次计算时的系统安全区内边距 / Last observed `MediaQuery.padding`.
   EdgeInsets? _lastMediaPadding;
+
+  /// 上次计算时的底部软键盘遮挡高度 / Last observed `MediaQuery.viewInsets.bottom`.
   double? _lastViewInsetsBottom;
+
+  /// 是否已调度帧尾重算，用于合并同一帧内的多次触发 / Guard coalescing duplicate post-frame recalculations.
   bool _pendingRecalc = false;
 
   @override
@@ -155,6 +171,7 @@ class _ChatContextMenuVerticalLayoutState extends State<ChatContextMenuVerticalL
     }
   }
 
+  /// 调度一次帧尾定位计算 / Schedules a single post-frame position calculation.
   void _scheduleCalculatePosition() {
     if (_pendingRecalc) return;
     _pendingRecalc = true;
@@ -164,6 +181,7 @@ class _ChatContextMenuVerticalLayoutState extends State<ChatContextMenuVerticalL
     });
   }
 
+  /// 读取测量后的菜单尺寸并计算纵向安全定位几何结果 / Computes vertical viewport-safe menu geometry from measured size.
   void _calculatePosition() {
     if (!mounted) return;
     final RenderBox? renderBox = _childKey.currentContext?.findRenderObject() as RenderBox?;

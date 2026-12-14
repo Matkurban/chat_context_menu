@@ -13,20 +13,74 @@ class SelectableTextLayoutEngine {
   /// Creates a [SelectableTextLayoutEngine] with no underlying [TextPainter] allocated initially.
   SelectableTextLayoutEngine();
 
+  /// 当前配置的富文本根节点。
+  ///
+  /// Currently configured rich text [InlineSpan].
   InlineSpan _textSpan = const TextSpan(text: '');
+
+  /// 文本对齐方式。
+  ///
+  /// Configured text alignment.
   TextAlign _textAlign = TextAlign.start;
+
+  /// 文本排版方向。
+  ///
+  /// Configured text direction.
   TextDirection _textDirection = TextDirection.ltr;
+
+  /// 可选最大行数限制。
+  ///
+  /// Optional maximum number of lines.
   int? _maxLines;
+
+  /// 文本缩放器。
+  ///
+  /// Configured [TextScaler].
   TextScaler _textScaler = TextScaler.noScaling;
+
+  /// 文本宽度计算基准。
+  ///
+  /// Configured [TextWidthBasis].
   TextWidthBasis _textWidthBasis = TextWidthBasis.parent;
+
+  /// 可选行高行为。
+  ///
+  /// Optional [TextHeightBehavior].
   TextHeightBehavior? _textHeightBehavior;
+
+  /// 可选支柱行高样式。
+  ///
+  /// Optional [StrutStyle].
   StrutStyle? _strutStyle;
+
+  /// 可选区域设置。
+  ///
+  /// Optional [Locale].
   Locale? _locale;
 
+  /// 惰性创建的底层 `TextPainter`。
+  ///
+  /// Lazily allocated [TextPainter].
   TextPainter? _textPainter;
+
+  /// 缓存的纯文本表示。
+  ///
+  /// Cached plain-text representation.
   String? _cachedPlainText;
+
+  /// 上一次成功布局使用的最大宽度。
+  ///
+  /// Last maximum width used for layout.
   double? _lastLayoutWidth;
+
+  /// 当前底层 `TextPainter` 是否已完成有效布局。
+  ///
+  /// Whether the underlying [TextPainter] currently holds a valid layout.
   bool _hasValidLayout = false;
+
+  /// 是否需要在下次布局时重建 `TextPainter`。
+  ///
+  /// Whether the [TextPainter] must be recreated before next layout.
   bool _needsRebuildPainter = true;
 
   /// 当前底层 `TextPainter` 是否已完成有效布局。
@@ -351,7 +405,25 @@ class SelectableTextLayoutEngine {
     return _textSpan.getSpanForPosition(position);
   }
 
+  /// 判断 [codeUnit] 是否属于 UTF-16 高代理项范围。
+  ///
+  /// Returns `true` if [codeUnit] is a UTF-16 high surrogate.
+  ///
+  /// **参数 / Parameters:**
+  /// - [codeUnit]: UTF-16 码元值 / UTF-16 code unit.
+  ///
+  /// **返回值 / Returns:**
+  /// - 是否为高代理项 / Whether it is a high surrogate.
   static bool _isHighSurrogate(int codeUnit) => codeUnit >= 0xD800 && codeUnit <= 0xDBFF;
 
+  /// 判断 [codeUnit] 是否属于 UTF-16 低代理项范围。
+  ///
+  /// Returns `true` if [codeUnit] is a UTF-16 low surrogate.
+  ///
+  /// **参数 / Parameters:**
+  /// - [codeUnit]: UTF-16 码元值 / UTF-16 code unit.
+  ///
+  /// **返回值 / Returns:**
+  /// - 是否为低代理项 / Whether it is a low surrogate.
   static bool _isLowSurrogate(int codeUnit) => codeUnit >= 0xDC00 && codeUnit <= 0xDFFF;
 }

@@ -2,6 +2,7 @@ import 'package:chat_context_menu/src/enums/chat_context_menu_panel_layout.dart'
 import 'package:chat_context_menu/src/models/chat_context_menu_action.dart';
 import 'package:chat_context_menu/src/theme/chat_context_menu_theme.dart';
 import 'package:chat_context_menu/src/theme/chat_context_menu_theme_data.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -51,11 +52,28 @@ class ChatContextMenuActionTile extends StatefulWidget {
   State<ChatContextMenuActionTile> createState() => _ChatContextMenuActionTileState();
 }
 
+/// [ChatContextMenuActionTile] 的状态实现，管理悬停、按压与焦点高亮状态。
+///
+/// State for [ChatContextMenuActionTile], managing hover, pressed, and focus highlights.
 class _ChatContextMenuActionTileState extends State<ChatContextMenuActionTile> {
+  /// 鼠标指针是否正悬停在操作项上。
+  ///
+  /// Whether a pointer is currently hovering over this tile.
   bool _hovered = false;
+
+  /// 操作项是否正处于按压态。
+  ///
+  /// Whether this tile is currently pressed.
   bool _pressed = false;
+
+  /// 操作项是否持有键盘焦点。
+  ///
+  /// Whether this tile currently holds keyboard focus.
   bool _focused = false;
 
+  /// 在操作项可用时触发激活回调。
+  ///
+  /// Invokes [ChatContextMenuActionTile.onActivate] when the action is enabled.
   void _trigger() {
     if (!widget.action.isEnabled) return;
     widget.onActivate();
@@ -123,6 +141,7 @@ class _ChatContextMenuActionTileState extends State<ChatContextMenuActionTile> {
                               fontSize: 9,
                               fontWeight: FontWeight.w600,
                               height: 1.1,
+                              decoration: TextDecoration.none,
                             ),
                           ),
                         ),
@@ -150,7 +169,7 @@ class _ChatContextMenuActionTileState extends State<ChatContextMenuActionTile> {
             Text(action.label, maxLines: 1, style: resolvedLabelStyle),
             if (action.hasSubActions) ...<Widget>[
               const SizedBox(width: 4),
-              Text('›', style: resolvedLabelStyle.copyWith(color: theme.secondaryTextColor)),
+              Icon(CupertinoIcons.chevron_right, size: 14, color: theme.secondaryTextColor),
             ],
           ],
         ),
@@ -185,6 +204,7 @@ class _ChatContextMenuActionTileState extends State<ChatContextMenuActionTile> {
                       fontSize: 10,
                       fontWeight: FontWeight.w600,
                       height: 1.1,
+                      decoration: TextDecoration.none,
                     ),
                   ),
                 ),
@@ -199,15 +219,7 @@ class _ChatContextMenuActionTileState extends State<ChatContextMenuActionTile> {
             ],
             if (action.hasSubActions) ...<Widget>[
               const SizedBox(width: 8),
-              Text(
-                '›',
-                style: TextStyle(
-                  color: theme.secondaryTextColor,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
-                  height: 1.0,
-                ),
-              ),
+              Icon(CupertinoIcons.chevron_right, size: 14, color: theme.secondaryTextColor),
             ],
           ],
         ),

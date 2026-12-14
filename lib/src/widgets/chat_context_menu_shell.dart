@@ -4,6 +4,8 @@ import 'package:chat_context_menu/src/enums/arrow_horizontal_direction.dart';
 import 'package:chat_context_menu/src/enums/arrow_vertical_direction.dart';
 import 'package:chat_context_menu/src/shapes/chat_context_menu_horizontal_shape.dart';
 import 'package:chat_context_menu/src/shapes/chat_context_menu_vertical_shape.dart';
+import 'package:chat_context_menu/src/theme/chat_context_menu_theme.dart';
+import 'package:chat_context_menu/src/theme/chat_context_menu_theme_data.dart';
 import 'package:flutter/widgets.dart';
 
 /// 菜单统一外壳容器组件：支持纵/横向带圆角避让角标的 [ShapeBorder]、投影、描边与 `BackdropFilter` 毛玻璃模糊。
@@ -113,6 +115,7 @@ class ChatContextMenuShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ChatContextMenuThemeData theme = ChatContextMenuTheme.resolve(context);
     final BorderSide side = border ?? BorderSide.none;
     final ShapeBorder shape;
     if (arrowOffset != null && horizontalArrowDirection != null) {
@@ -138,9 +141,17 @@ class ChatContextMenuShell extends StatelessWidget {
     }
 
     final EdgeInsetsGeometry arrowInsets = shape.dimensions;
-    final Widget innerContent = Padding(
-      padding: padding,
-      child: constraints == null ? child : ConstrainedBox(constraints: constraints!, child: child),
+    final Widget innerContent = DefaultTextStyle.merge(
+      style: TextStyle(
+        color: theme.textColor,
+        fontSize: 13,
+        fontWeight: FontWeight.w400,
+        decoration: TextDecoration.none,
+      ),
+      child: Padding(
+        padding: padding,
+        child: constraints == null ? child : ConstrainedBox(constraints: constraints!, child: child),
+      ),
     );
 
     if (backdropBlurSigma <= 0) {

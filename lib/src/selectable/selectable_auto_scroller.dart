@@ -14,13 +14,25 @@ class SelectableAutoScroller {
   /// - [onScrolled]: 每次实际滚动发生后的回调（用于同步更新选区） / Callback invoked after each scroll step so selection stays synchronized.
   SelectableAutoScroller({required this._vsync, required this._onScrolled});
 
+  /// 用于创建帧驱动器的 [TickerProvider] / [TickerProvider] used to create the scroll ticker.
   final TickerProvider _vsync;
+
+  /// 每次推进滚动后的选区同步回调 / Callback invoked after each scroll step.
   final VoidCallback _onScrolled;
 
+  /// 驱动逐帧自动滚动的 [Ticker] / Active [Ticker] driving per-frame scrolling.
   Ticker? _ticker;
+
+  /// 当前正在自动滚动的 [ScrollPosition] / Active [ScrollPosition] being scrolled.
   ScrollPosition? _scrollPosition;
+
+  /// 滚动方向（`-1.0` 向上，`1.0` 向下，`0.0` 停止） / Scroll direction (`-1.0` up, `1.0` down, `0.0` idle).
   double _direction = 0.0;
+
+  /// 每帧滚动像素速度 / Scroll speed in logical pixels per tick.
   double _speed = 10.0;
+
+  /// 判断是否还能继续沿该方向扩展选区的守卫回调 / Guard returning whether selection can keep expanding.
   bool Function()? _canContinue;
 
   /// 当前是否正在执行自动滚动。
@@ -67,6 +79,10 @@ class SelectableAutoScroller {
     }
   }
 
+  /// 按指定方向启动逐帧自动滚动 / Starts per-frame auto-scrolling along [direction].
+  ///
+  /// **参数 / Parameters:**
+  /// - [direction]: 滚动方向（`-1.0` 或 `1.0`） / Scroll direction (`-1.0` or `1.0`).
   void _start(double direction) {
     _direction = direction;
     if (_ticker != null && _ticker!.isActive) return;
@@ -74,6 +90,10 @@ class SelectableAutoScroller {
     _ticker = _vsync.createTicker(_onTick)..start();
   }
 
+  /// 逐帧推进滚动位置并回调同步选区 / Advances scroll offset each frame and notifies selection update.
+  ///
+  /// **参数 / Parameters:**
+  /// - [elapsed]: 自启动以来的已过时长 / Elapsed duration since ticker start.
   void _onTick(Duration elapsed) {
     final ScrollPosition? position = _scrollPosition;
     final bool Function()? canContinue = _canContinue;

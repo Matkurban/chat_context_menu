@@ -1,22 +1,27 @@
 import 'package:chat_context_menu/src/enums/arrow_horizontal_direction.dart';
 import 'package:chat_context_menu/src/enums/arrow_vertical_direction.dart';
 import 'package:chat_context_menu/src/enums/chat_context_menu_animation_style.dart';
+import 'package:chat_context_menu/src/enums/chat_context_menu_panel_layout.dart';
 import 'package:chat_context_menu/src/enums/chat_context_menu_position_mode.dart';
 import 'package:chat_context_menu/src/layout/chat_context_menu_horizontal_layout.dart';
 import 'package:chat_context_menu/src/layout/chat_context_menu_vertical_layout.dart';
 import 'package:chat_context_menu/src/layout/hole_cutout_calculator.dart';
 import 'package:chat_context_menu/src/layout/menu_position_calculator.dart';
+import 'package:chat_context_menu/src/models/chat_context_menu_action.dart';
 import 'package:chat_context_menu/src/models/chat_context_menu_animation_config.dart';
 import 'package:chat_context_menu/src/models/chat_context_menu_barrier_style.dart';
+import 'package:chat_context_menu/src/models/chat_context_menu_reaction.dart';
 import 'package:chat_context_menu/src/models/chat_context_menu_style.dart';
 import 'package:chat_context_menu/src/route/hole_modal_barrier.dart';
 import 'package:chat_context_menu/src/route/hole_modal_dismiss_scrim.dart';
-import 'package:chat_context_menu/src/widgets/chat_context_menu_shell.dart';
+import 'package:chat_context_menu/src/theme/chat_context_menu_theme.dart';
+import 'package:chat_context_menu/src/theme/chat_context_menu_theme_data.dart';
+import 'package:chat_context_menu/src/widgets/chat_context_menu_composite_sheet.dart';
 import 'package:flutter/widgets.dart';
 
-/// 承载浮动上下文菜单的透明模态路由，支持双向角标定位、遮罩锚点镂空、毛玻璃背景模糊与多种过渡动画。
+/// 承载浮动上下文菜单的透明模态路由，支持分离双层悬浮回应栏、双向角标定位、宿主主题链继承、遮罩锚点镂空、毛玻璃背景模糊与多种过渡动画。
 ///
-/// Transparent modal [PageRoute] hosting the floating context menu with vertical/horizontal arrow placement, anchor barrier cutouts, backdrop blur, and customizable transitions.
+/// Transparent modal [PageRoute] hosting the floating context menu with split floating reaction bar, directional arrow placement, inherited theme capture, anchor barrier cutouts, backdrop blur, and customizable transitions.
 class ChatContextRoute<T> extends PageRoute<T> {
   /// 创建一个上下文菜单路由。
   ///
@@ -30,7 +35,15 @@ class ChatContextRoute<T> extends PageRoute<T> {
   /// - [fullscreenDialog]: 是否为全屏对话框风格 / Whether this route is a fullscreen dialog.
   /// - [allowSnapshotting]: 是否允许路由快照 / Whether route snapshotting is allowed.
   /// - [widgetRect]: 锚点在目标 Navigator Overlay 坐标系中的矩形 / Anchor rect in the target navigator's overlay coordinate space.
-  /// - [menuItems]: 菜单内部展示内容组件 / Menu content widget.
+  /// - [themeData]: 解析后的菜单主题数据 / Resolved menu theme data.
+  /// - [capturedThemes]: 从宿主锚点捕获的 [InheritedTheme] 主题链 / Captured host [InheritedTheme] chain.
+  /// - [actions]: 可选的结构化预设操作项列表 / Optional structured action items.
+  /// - [reactions]: 可选的 Emoji 快速回应项列表 / Optional quick emoji reaction items.
+  /// - [panelLayout]: 预设操作面板排版样式 / Built-in action panel layout style.
+  /// - [gridCrossAxisCount]: 宫格布局每行列数 / Number of columns in grid layout.
+  /// - [onMoreReactionsTap]: 可选的回应栏 `+` 更多回调 / Optional `+` callback on the reaction bar.
+  /// - [customContent]: 可选的自定义菜单主体组件 / Optional custom menu body widget.
+  /// - [onDismiss]: 关闭菜单回调 / Callback invoked to dismiss the menu.
   /// - [style]: 菜单外观与定位配置 / Menu visual and layout style configuration.
   /// - [barrierStyle]: 遮罩层样式、模糊与锚点镂空配置 / Barrier color, blur, and anchor cutout configuration.
   /// - [animationConfig]: 过渡动画样式与时长配置 / Transition animation configuration.
@@ -47,7 +60,15 @@ class ChatContextRoute<T> extends PageRoute<T> {
     super.fullscreenDialog,
     super.allowSnapshotting,
     required this.widgetRect,
-    required this.menuItems,
+    required this.themeData,
+    required this.capturedThemes,
+    this.actions,
+    this.reactions,
+    this.panelLayout = ChatContextMenuPanelLayout.grid,
+    this.gridCrossAxisCount = 4,
+    this.onMoreReactionsTap,
+    this.customContent,
+    this.onDismiss,
     required this.style,
     required this.barrierStyle,
     required this.animationConfig,
@@ -63,10 +84,50 @@ class ChatContextRoute<T> extends PageRoute<T> {
   /// Anchor rectangle in the target navigator's overlay coordinate space.
   final Rect widgetRect;
 
-  /// 菜单内部内容组件。
+  /// 解析后的菜单主题数据。
   ///
-  /// Inner menu content widget.
-  final Widget menuItems;
+  /// Resolved menu theme data.
+  final ChatContextMenuThemeData themeData;
+
+  /// 捕获的宿主主题链。
+  ///
+  /// Captured host [InheritedTheme] chain.
+  final CapturedThemes capturedThemes;
+
+  /// 可选的结构化操作项列表。
+  ///
+  /// Optional structured action items.
+  final List<ChatContextMenuAction>? actions;
+
+  /// 可选的 Emoji 快速回应项列表。
+  ///
+  /// Optional quick reaction items.
+  final List<ChatContextMenuReaction>? reactions;
+
+  /// 预设操作面板排版样式。
+  ///
+  /// Built-in action panel layout style.
+  final ChatContextMenuPanelLayout panelLayout;
+
+  /// 宫格每行列数。
+  ///
+  /// Number of grid columns per row.
+  final int gridCrossAxisCount;
+
+  /// 回应栏 `+` 更多按钮回调。
+  ///
+  /// Optional `+` button callback on the reaction bar.
+  final VoidCallback? onMoreReactionsTap;
+
+  /// 可选的自定义菜单主体组件。
+  ///
+  /// Optional custom menu body widget.
+  final Widget? customContent;
+
+  /// 关闭菜单回调。
+  ///
+  /// Callback to dismiss the menu.
+  final VoidCallback? onDismiss;
 
   /// 菜单外壳与定位样式配置。
   ///
@@ -108,13 +169,27 @@ class ChatContextRoute<T> extends PageRoute<T> {
   /// Pointer-down rectangle in overlay coordinates.
   final Rect? pointerRect;
 
+  /// 是否配置了可见遮罩色或遮罩毛玻璃模糊。
+  ///
+  /// Whether a visible barrier color or backdrop blur is active.
   bool get _hasVisibleBarrierOrBlur =>
       resolvedBarrierColor.a > 0 || barrierStyle.barrierBlurSigma > 0;
 
+  /// 是否需要渲染带锚点镂空洞的自定义遮罩层。
+  ///
+  /// Whether to render the custom hole-cutout modal barrier.
   bool get _useHoleBarrier => barrierStyle.excludeAnchorFromBarrier && _hasVisibleBarrierOrBlur;
 
+  /// 是否需要渲染不镂空但带全屏毛玻璃模糊的自定义遮罩层。
+  ///
+  /// Whether to render a full-screen blurred barrier without an anchor cutout.
   bool get _useCustomBlurredFullBarrier =>
       !barrierStyle.excludeAnchorFromBarrier && barrierStyle.barrierBlurSigma > 0;
+
+  /// 当前菜单是否包含除快速回应栏以外的主体面板或自定义内容。
+  ///
+  /// Whether this menu has a body panel or custom content in addition to any reactions.
+  bool get _hasBody => customContent != null || (actions != null && actions!.isNotEmpty);
 
   @override
   bool get barrierDismissible => barrierStyle.barrierDismissible;
@@ -173,13 +248,15 @@ class ChatContextRoute<T> extends PageRoute<T> {
     Animation<double> secondaryAnimation,
   ) {
     final bool applyCupertinoSheet = animationConfig.usesCupertinoSheet;
+    final double effectiveArrowHeight = _hasBody ? style.arrowHeight : 0.0;
+
     final Widget menuLayer = style.axis == Axis.horizontal
         ? ChatContextMenuHorizontalLayout(
             widgetRect: widgetRect,
             pointerRect: pointerRect,
             positionMode: style.positionMode,
             padding: style.padding,
-            arrowHeight: style.arrowHeight,
+            arrowHeight: effectiveArrowHeight,
             spacing: style.spacing,
             arrowWidth: style.arrowWidth,
             borderRadius: resolvedBorderRadius,
@@ -193,19 +270,20 @@ class ChatContextRoute<T> extends PageRoute<T> {
                   double? arrowOffset,
                   ArrowHorizontalDirection arrowDirection,
                 ) {
-                  return ChatContextMenuShell(
-                    backgroundColor: resolvedBackgroundColor,
-                    borderRadius: resolvedBorderRadius,
-                    border: style.border,
-                    padding: style.padding,
-                    shadows: resolvedShadows,
-                    backdropBlurSigma: style.backdropBlurSigma,
+                  return ChatContextMenuCompositeSheet(
+                    actions: actions,
+                    reactions: reactions,
+                    panelLayout: panelLayout,
+                    gridCrossAxisCount: gridCrossAxisCount,
+                    onMoreReactionsTap: onMoreReactionsTap,
+                    customContent: customContent,
+                    onDismiss: onDismiss,
+                    style: style,
+                    resolvedBackgroundColor: resolvedBackgroundColor,
+                    resolvedBorderRadius: resolvedBorderRadius,
+                    resolvedShadows: resolvedShadows,
                     arrowOffset: arrowOffset,
                     horizontalArrowDirection: arrowDirection,
-                    arrowHeight: style.arrowHeight,
-                    arrowWidth: style.arrowWidth,
-                    constraints: style.menuConstraints,
-                    child: menuItems,
                   );
                 },
           )
@@ -214,7 +292,7 @@ class ChatContextRoute<T> extends PageRoute<T> {
             pointerRect: pointerRect,
             positionMode: style.positionMode,
             padding: style.padding,
-            arrowHeight: style.arrowHeight,
+            arrowHeight: effectiveArrowHeight,
             spacing: style.spacing,
             arrowWidth: style.arrowWidth,
             borderRadius: resolvedBorderRadius,
@@ -229,44 +307,60 @@ class ChatContextRoute<T> extends PageRoute<T> {
                   double? arrowOffset,
                   ArrowVerticalDirection arrowDirection,
                 ) {
-                  return ChatContextMenuShell(
-                    backgroundColor: resolvedBackgroundColor,
-                    borderRadius: resolvedBorderRadius,
-                    border: style.border,
-                    padding: style.padding,
-                    shadows: resolvedShadows,
-                    backdropBlurSigma: style.backdropBlurSigma,
+                  return ChatContextMenuCompositeSheet(
+                    actions: actions,
+                    reactions: reactions,
+                    panelLayout: panelLayout,
+                    gridCrossAxisCount: gridCrossAxisCount,
+                    onMoreReactionsTap: onMoreReactionsTap,
+                    customContent: customContent,
+                    onDismiss: onDismiss,
+                    style: style,
+                    resolvedBackgroundColor: resolvedBackgroundColor,
+                    resolvedBorderRadius: resolvedBorderRadius,
+                    resolvedShadows: resolvedShadows,
                     arrowOffset: arrowOffset,
                     verticalArrowDirection: arrowDirection,
-                    arrowHeight: style.arrowHeight,
-                    arrowWidth: style.arrowWidth,
-                    constraints: style.menuConstraints,
-                    child: menuItems,
                   );
                 },
           );
 
+    final Widget content;
     if (!_useHoleBarrier && !_useCustomBlurredFullBarrier) {
-      return menuLayer;
+      content = menuLayer;
+    } else {
+      final Rect holeLogical = _useHoleBarrier
+          ? HoleCutoutCalculator.inflateRect(widgetRect, barrierStyle.barrierAnchorPadding)
+          : Rect.zero;
+      content = Stack(
+        fit: StackFit.expand,
+        clipBehavior: Clip.none,
+        children: <Widget>[
+          Positioned.fill(
+            child: HoleModalDismissScrim(
+              holeRectLocal: holeLogical,
+              anchorBorderRadius: _useHoleBarrier ? barrierStyle.barrierAnchorBorderRadius : null,
+              dismissible: barrierDismissible,
+            ),
+          ),
+          menuLayer,
+        ],
+      );
     }
 
-    final Rect holeLogical = _useHoleBarrier
-        ? HoleCutoutCalculator.inflateRect(widgetRect, barrierStyle.barrierAnchorPadding)
-        : Rect.zero;
-
-    return Stack(
-      fit: StackFit.expand,
-      clipBehavior: Clip.none,
-      children: <Widget>[
-        Positioned.fill(
-          child: HoleModalDismissScrim(
-            holeRectLocal: holeLogical,
-            anchorBorderRadius: _useHoleBarrier ? barrierStyle.barrierAnchorBorderRadius : null,
-            dismissible: barrierDismissible,
+    return capturedThemes.wrap(
+      ChatContextMenuTheme(
+        data: themeData,
+        child: DefaultTextStyle.merge(
+          style: TextStyle(
+            color: themeData.textColor,
+            fontSize: 13,
+            fontWeight: FontWeight.w400,
+            decoration: TextDecoration.none,
           ),
+          child: content,
         ),
-        menuLayer,
-      ],
+      ),
     );
   }
 

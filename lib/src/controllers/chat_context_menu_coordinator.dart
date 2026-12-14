@@ -4,6 +4,9 @@ import 'package:chat_context_menu/src/controllers/chat_context_menu_active_clien
 ///
 /// Global singleton coordinator ensuring at most one context menu or text selection stays active at a time when mutual exclusion is enabled.
 class ChatContextMenuCoordinator {
+  /// 私有构造函数，防止外部重复实例化。
+  ///
+  /// Private constructor enforcing singleton usage.
   ChatContextMenuCoordinator._();
 
   /// 全局唯一协调器单例。
@@ -11,6 +14,9 @@ class ChatContextMenuCoordinator {
   /// Shared global coordinator instance.
   static final ChatContextMenuCoordinator instance = ChatContextMenuCoordinator._();
 
+  /// 当前全局激活的菜单或选区客户端实例。
+  ///
+  /// Currently active global menu or selection client instance.
   ChatContextMenuActiveClient? _activeClient;
 
   /// 当前处于激活状态的全局客户端，若无则为 `null`。

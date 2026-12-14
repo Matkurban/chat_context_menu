@@ -34,12 +34,30 @@ class LayoutAndNestedNavPage extends StatefulWidget {
   State<LayoutAndNestedNavPage> createState() => _LayoutAndNestedNavPageState();
 }
 
+/// [LayoutAndNestedNavPage] 的状态管理类。
+///
+/// State class for [LayoutAndNestedNavPage].
 class _LayoutAndNestedNavPageState extends State<LayoutAndNestedNavPage> {
+  /// 当前选择的菜单排布轴向。
+  ///
+  /// Currently selected menu placement axis.
   Axis _axis = Axis.vertical;
+
+  /// 当前选择的菜单定位模式。
+  ///
+  /// Currently selected menu positioning mode.
   ChatContextMenuPositionMode _positionMode =
       ChatContextMenuPositionMode.outside;
+
+  /// 当前选择的菜单过渡动画风格。
+  ///
+  /// Currently selected menu transition animation style.
   ChatContextMenuAnimationStyle _animationStyle =
       ChatContextMenuAnimationStyle.cupertinoSheet;
+
+  /// 是否将菜单路由推入根 `Navigator`。
+  ///
+  /// Whether menu routes are pushed onto the root `Navigator`.
   bool _useRootNavigator = true;
 
   @override

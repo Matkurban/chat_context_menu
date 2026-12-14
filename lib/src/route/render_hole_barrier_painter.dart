@@ -22,52 +22,58 @@ class RenderHoleBarrierPainter extends RenderBox {
     this._blurSigma = 0.0,
   });
 
+  /// 视口局部矩形备份字段 / Backing field for [viewport].
   Rect _viewport;
+
+  /// 锚点镂空形状备份字段 / Backing field for [holeShape].
   RRect _holeShape;
+
+  /// 遮罩颜色备份字段 / Backing field for [color].
   Color _color;
+
+  /// 背景模糊半径备份字段 / Backing field for [blurSigma].
   double _blurSigma;
 
+  /// 裁剪路径合成图层句柄 / Layer handle for the even-odd cutout clip path.
   final LayerHandle<ClipPathLayer> _clipPathLayer = LayerHandle<ClipPathLayer>();
+
+  /// 背景毛玻璃合成图层句柄 / Layer handle for the backdrop blur filter.
   final LayerHandle<BackdropFilterLayer> _backdropFilterLayer = LayerHandle<BackdropFilterLayer>();
 
-  /// 视口局部矩形。
-  ///
-  /// Viewport-local rectangle.
+  /// 视口局部矩形 / Viewport-local rectangle.
   Rect get viewport => _viewport;
 
+  /// 更新视口局部矩形并触发重绘 / Updates [viewport] and schedules repaint.
   set viewport(Rect value) {
     if (value == _viewport) return;
     _viewport = value;
     markNeedsPaint();
   }
 
-  /// 锚点镂空形状。
-  ///
-  /// Anchor cutout rounded rectangle.
+  /// 锚点镂空形状 / Anchor cutout rounded rectangle.
   RRect get holeShape => _holeShape;
 
+  /// 更新锚点镂空形状并触发重绘 / Updates [holeShape] and schedules repaint.
   set holeShape(RRect value) {
     if (value == _holeShape) return;
     _holeShape = value;
     markNeedsPaint();
   }
 
-  /// 遮罩叠加颜色。
-  ///
-  /// Barrier overlay color.
+  /// 遮罩叠加颜色 / Barrier overlay color.
   Color get color => _color;
 
+  /// 更新遮罩叠加颜色并触发重绘 / Updates [color] and schedules repaint.
   set color(Color value) {
     if (value == _color) return;
     _color = value;
     markNeedsPaint();
   }
 
-  /// 遮罩背景模糊半径。
-  ///
-  /// Barrier backdrop blur sigma.
+  /// 遮罩背景模糊半径 / Barrier backdrop blur sigma.
   double get blurSigma => _blurSigma;
 
+  /// 更新遮罩背景模糊半径并按需更新合成位 / Updates [blurSigma] and refreshes compositing when needed.
   set blurSigma(double value) {
     if (value == _blurSigma) return;
     final bool compositingChanged = (_blurSigma > 0) != (value > 0);

@@ -18,30 +18,29 @@ class RenderMaskedHoleDismissHitTarget extends RenderBox {
     required this.onMaskedPointerDown,
   });
 
+  /// 视口局部矩形备份字段 / Backing field for [viewport].
   Rect _viewport;
+
+  /// 镂空圆角矩形备份字段 / Backing field for [holeShape].
   RRect _holeShape;
 
-  /// 点击镂空区域外时触发的回调。
-  ///
-  /// Callback invoked on pointer down outside the hole.
+  /// 点击镂空区域外时触发的回调 / Callback invoked on pointer down outside the hole.
   VoidCallback onMaskedPointerDown;
 
-  /// 视口局部矩形。
-  ///
-  /// Viewport-local rectangle.
+  /// 视口局部矩形 / Viewport-local rectangle.
   Rect get viewport => _viewport;
 
+  /// 更新视口局部矩形并触发布局刷新 / Updates [viewport] and marks layout dirty.
   set viewport(Rect value) {
     if (value == _viewport) return;
     _viewport = value;
     markNeedsLayout();
   }
 
-  /// 镂空圆角矩形。
-  ///
-  /// Cutout rounded rectangle.
+  /// 镂空圆角矩形 / Cutout rounded rectangle.
   RRect get holeShape => _holeShape;
 
+  /// 更新镂空圆角矩形并触发布局刷新 / Updates [holeShape] and marks layout dirty.
   set holeShape(RRect value) {
     if (value == _holeShape) return;
     _holeShape = value;

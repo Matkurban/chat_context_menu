@@ -22,6 +22,9 @@ class RenderMenuTriggerBox extends RenderProxyBox {
     RenderBox? child,
   }) : super(child);
 
+  /// 当前命中测试递归栈中最内层的祖先菜单触发命中条目，用于实现嵌套菜单自动让位。
+  ///
+  /// Enclosing ancestor menu trigger hit-test entry on the current hit-test stack for nested menu precedence.
   static MenuTriggerHitTestEntry? _enclosingMenuEntry;
 
   /// 当前命中测试与手势竞技场优先级策略。
@@ -72,7 +75,9 @@ class RenderMenuTriggerBox extends RenderProxyBox {
         parentMenuEntry?.supersededByDescendant = true;
         result.add(entry);
         final bool hitChild = hitTestChildren(result, position: position);
-        return behavior == HitTestBehavior.opaque || hitChild;
+        return behavior == HitTestBehavior.opaque ||
+            behavior == HitTestBehavior.translucent ||
+            hitChild;
       }
 
       final bool hitChild = hitTestChildren(result, position: position);

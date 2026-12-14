@@ -18,9 +18,18 @@ class ExampleApp extends StatefulWidget {
   State<ExampleApp> createState() => _ExampleAppState();
 }
 
+/// [ExampleApp] 的状态管理类。
+///
+/// State class for [ExampleApp].
 class _ExampleAppState extends State<ExampleApp> {
+  /// 当前应用主题模式（跟随系统、暗色或亮色）。
+  ///
+  /// Current application [ThemeMode].
   ThemeMode _themeMode = ThemeMode.system;
 
+  /// 循环切换应用亮暗主题模式。
+  ///
+  /// Cycles between system, dark, and light theme modes.
   void _toggleTheme() {
     setState(() {
       _themeMode = switch (_themeMode) {

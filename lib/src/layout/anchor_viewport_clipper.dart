@@ -59,6 +59,13 @@ abstract final class AnchorViewportClipper {
     return result;
   }
 
+  /// 判断给定的渲染对象是否会对其子树执行裁剪 / Returns whether [node] clips its descendants.
+  ///
+  /// **参数 / Parameters:**
+  /// - [node]: 待检测的渲染对象 / Render object to inspect.
+  ///
+  /// **返回值 / Returns:**
+  /// - 执行裁剪返回 `true`，否则返回 `false` / `true` if [node] clips its contents.
   static bool _clipsItsContents(RenderObject node) {
     if (node is RenderAbstractViewport) return true;
     if (node is RenderClipRect) return node.clipBehavior != Clip.none;

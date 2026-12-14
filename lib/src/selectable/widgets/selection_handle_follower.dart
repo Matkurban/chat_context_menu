@@ -78,6 +78,7 @@ class SelectionHandleFollower extends StatelessWidget {
   /// Drag end/cancel callback.
   final VoidCallback onDragEnd;
 
+  /// 扩大移动端手指触摸命中区域的四周内边距 / Extra padding expanding the touch hit area around the handle.
   static const double _touchPadding = 8.0;
 
   @override

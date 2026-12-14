@@ -25,9 +25,9 @@ For wrapping arbitrary buttons or chat bubbles, use `chat-context-menu-wrapper`.
 ## Rules
 
 * Supports both `ChatSelectableText('plain text', ...)` and `ChatSelectableText.rich(TextSpan(...), ...)`.
-* Pass `menuBuilder: (context, selectedText, hideMenu, selectAll) => ...` (4 arguments) or `actions: List<ChatContextMenuAction>`.
+* Pass `menuBuilder: (context, selectedText, hideMenu, selectAll) => ...` (4 arguments) or `actionsBuilder: (context, selectedText, hideMenu, selectAll) => List<ChatContextMenuAction>`.
 * Styling is grouped into `menuStyle: ChatContextMenuStyle(...)`, `selectionStyle: ChatSelectableSelectionStyle(...)`, and `animationConfig: ChatContextMenuAnimationConfig(...)`.
-* Nested Navigator / clipped pane: `useRootOverlay: true`.
+* Nested Navigator / clipped pane: `selectionStyle: const ChatSelectableSelectionStyle(useRootOverlay: true)`.
 * Optional `controller: ChatSelectableTextController` provides `selectAll()`, `clearSelection()`, `selectedText`, and `isActive` (omit in large `ListView.builder` lists to preserve zero idle overhead).
 * Desktop shortcuts active while selected: `Ctrl/Cmd+C` (copy & close), `Ctrl/Cmd+A` (select all), `Escape` (clear selection).
 
@@ -75,7 +75,7 @@ ChatSelectableText.rich(
         ),
         ChatContextMenuAction(
           label: 'Select All',
-          closeMenuOnTap: false,
+          autoDismiss: false,
           onPressed: selectAll,
         ),
       ],

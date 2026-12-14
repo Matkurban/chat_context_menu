@@ -38,6 +38,14 @@ abstract final class SheetScaleAlignmentResolver {
     }
   }
 
+  /// 将角标偏移归一化到 `[-1.0, 1.0]` 对齐坐标区间 / Normalizes [arrowOffset] along [extent] to `[-1.0, 1.0]`.
+  ///
+  /// **参数 / Parameters:**
+  /// - [arrowOffset]: 角标中心偏移量 / Arrow center offset.
+  /// - [extent]: 对应轴向的菜单总长度 / Total menu extent along the arrow edge.
+  ///
+  /// **返回值 / Returns:**
+  /// - 归一化对齐值 / Normalized alignment coordinate in `[-1.0, 1.0]`.
   static double _normalizedArrow(double? arrowOffset, double? extent) {
     if (arrowOffset == null || extent == null || extent <= 0) {
       return 0.0;

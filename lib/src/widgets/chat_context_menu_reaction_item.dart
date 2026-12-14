@@ -31,10 +31,23 @@ class ChatContextMenuReactionItem extends StatefulWidget {
   State<ChatContextMenuReactionItem> createState() => _ChatContextMenuReactionItemState();
 }
 
+/// [ChatContextMenuReactionItem] 的交互状态实现，维护悬停与按压弹性缩放反馈。
+///
+/// State for [ChatContextMenuReactionItem], managing hover and press scale feedback.
 class _ChatContextMenuReactionItemState extends State<ChatContextMenuReactionItem> {
+  /// 鼠标指针是否正悬停在当前表情胶囊上。
+  ///
+  /// Whether a pointer is currently hovering over this reaction pill.
   bool _hovered = false;
+
+  /// 当前表情胶囊是否正处于按压状态。
+  ///
+  /// Whether this reaction pill is currently pressed down.
   bool _pressed = false;
 
+  /// 处理表情点击：先执行外部回应回调，再触发可选的菜单关闭回调。
+  ///
+  /// Handles tapping the reaction by invoking its callback and then the optional dismiss callback.
   void _handleTap() {
     widget.reaction.onTap?.call();
     widget.onSelected?.call();
@@ -87,7 +100,14 @@ class _ChatContextMenuReactionItemState extends State<ChatContextMenuReactionIte
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
                 child:
                     widget.reaction.customWidget ??
-                    Text(widget.reaction.emoji, style: const TextStyle(fontSize: 20, height: 1.1)),
+                    Text(
+                      widget.reaction.emoji,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        height: 1.1,
+                        decoration: TextDecoration.none,
+                      ),
+                    ),
               ),
             ),
           ),

@@ -1,12 +1,15 @@
+import 'dart:ui' as ui;
+
 import 'package:chat_context_menu/src/models/chat_context_menu_reaction.dart';
 import 'package:chat_context_menu/src/theme/chat_context_menu_theme.dart';
 import 'package:chat_context_menu/src/theme/chat_context_menu_theme_data.dart';
 import 'package:chat_context_menu/src/widgets/chat_context_menu_reaction_item.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 
-/// 横向可滚动的 Emoji 快速回应胶囊栏组件，支持已选高亮与可选 `+` 更多按钮。
+/// 横向可滚动的 Emoji 快速回应胶囊栏组件，支持已选高亮、毛玻璃模糊与可选 `+` 更多按钮。
 ///
-/// Horizontally scrollable quick emoji reaction pill bar with selected state styling and an optional `+` overflow button.
+/// Horizontally scrollable quick emoji reaction pill bar with selected state styling, optional frosted-glass blur, and an optional `+` overflow button.
 class ChatContextMenuReactionBar extends StatelessWidget {
   /// 创建一个 Emoji 快速回应栏组件。
   ///
@@ -20,6 +23,7 @@ class ChatContextMenuReactionBar extends StatelessWidget {
   /// - [backgroundColor]: 可选背景色，为空时使用主题表面色 / Optional background color; inherits theme surface color when null.
   /// - [shadows]: 可选投影列表，为空时使用主题投影 / Optional shadow list; inherits theme shadows when null.
   /// - [border]: 可选描边样式 / Optional outline border side.
+  /// - [backdropBlurSigma]: 可选毛玻璃高斯模糊半径（`> 0` 时启用 `BackdropFilter`） / Optional frosted-glass blur sigma (`> 0` enables `BackdropFilter`).
   const ChatContextMenuReactionBar({
     super.key,
     required this.reactions,
@@ -28,6 +32,7 @@ class ChatContextMenuReactionBar extends StatelessWidget {
     this.backgroundColor,
     this.shadows,
     this.border,
+    this.backdropBlurSigma = 0.0,
   });
 
   /// 回应项列表。
@@ -60,17 +65,25 @@ class ChatContextMenuReactionBar extends StatelessWidget {
   /// Optional border side.
   final BorderSide? border;
 
+  /// 毛玻璃模糊半径（`> 0` 时启用 `BackdropFilter`）。
+  ///
+  /// Frosted-glass blur sigma (`> 0` enables `BackdropFilter`).
+  final double backdropBlurSigma;
+
   @override
   Widget build(BuildContext context) {
     final ChatContextMenuThemeData theme = ChatContextMenuTheme.resolve(context);
     final BorderSide resolvedSide = border ?? BorderSide(color: theme.borderColor, width: 0.75);
+    final Color resolvedColor = backgroundColor ?? theme.surfaceColor;
+    final List<BoxShadow> resolvedShadows = shadows ?? theme.shadows;
+    const BorderRadius pillRadius = BorderRadius.all(Radius.circular(24));
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: backgroundColor ?? theme.surfaceColor,
-        borderRadius: const BorderRadius.all(Radius.circular(24)),
-        border: Border.fromBorderSide(resolvedSide),
-        boxShadow: shadows ?? theme.shadows,
+    final Widget pillContent = DefaultTextStyle.merge(
+      style: TextStyle(
+        color: theme.textColor,
+        fontSize: 13,
+        fontWeight: FontWeight.w400,
+        decoration: TextDecoration.none,
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
@@ -99,15 +112,7 @@ class ChatContextMenuReactionBar extends StatelessWidget {
                           width: 30,
                           height: 30,
                           child: Center(
-                            child: Text(
-                              '+',
-                              style: TextStyle(
-                                color: theme.textColor,
-                                fontSize: 18,
-                                fontWeight: FontWeight.w500,
-                                height: 1.0,
-                              ),
-                            ),
+                            child: Icon(CupertinoIcons.add, size: 16, color: theme.textColor),
                           ),
                         ),
                       ),
@@ -115,6 +120,36 @@ class ChatContextMenuReactionBar extends StatelessWidget {
                   ),
                 ),
             ],
+          ),
+        ),
+      ),
+    );
+
+    if (backdropBlurSigma <= 0) {
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          color: resolvedColor,
+          borderRadius: pillRadius,
+          border: Border.fromBorderSide(resolvedSide),
+          boxShadow: resolvedShadows,
+        ),
+        child: pillContent,
+      );
+    }
+
+    return DecoratedBox(
+      decoration: BoxDecoration(borderRadius: pillRadius, boxShadow: resolvedShadows),
+      child: ClipRRect(
+        borderRadius: pillRadius,
+        child: BackdropFilter(
+          filter: ui.ImageFilter.blur(sigmaX: backdropBlurSigma, sigmaY: backdropBlurSigma),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: resolvedColor,
+              borderRadius: pillRadius,
+              border: Border.fromBorderSide(resolvedSide),
+            ),
+            child: pillContent,
           ),
         ),
       ),

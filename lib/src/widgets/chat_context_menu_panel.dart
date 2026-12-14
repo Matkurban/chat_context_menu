@@ -3,6 +3,7 @@ import 'package:chat_context_menu/src/models/chat_context_menu_action.dart';
 import 'package:chat_context_menu/src/theme/chat_context_menu_theme.dart';
 import 'package:chat_context_menu/src/theme/chat_context_menu_theme_data.dart';
 import 'package:chat_context_menu/src/widgets/chat_context_menu_action_tile.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -73,14 +74,29 @@ class ChatContextMenuPanel extends StatefulWidget {
   State<ChatContextMenuPanel> createState() => _ChatContextMenuPanelState();
 }
 
+/// [ChatContextMenuPanel] 的状态实现，维护二级子菜单导航栈与键盘交互。
+///
+/// State for [ChatContextMenuPanel], managing the nested submenu stack and keyboard navigation.
 class _ChatContextMenuPanelState extends State<ChatContextMenuPanel> {
+  /// 当前已下钻的父级子菜单栈。
+  ///
+  /// Stack of active parent submenu actions.
   final List<ChatContextMenuAction> _submenuStack = <ChatContextMenuAction>[];
 
+  /// 返回当前层级应展示的操作项列表。
+  ///
+  /// Returns the action list for the currently visible submenu level.
   List<ChatContextMenuAction> get _currentActions {
     if (_submenuStack.isEmpty) return widget.actions;
     return _submenuStack.last.subActions ?? const <ChatContextMenuAction>[];
   }
 
+  /// 处理操作项激活：有子菜单则下钻入栈，否则执行回调并按配置自动关闭菜单。
+  ///
+  /// Handles activating [action], drilling into submenus or invoking its callback.
+  ///
+  /// **参数 / Parameters:**
+  /// - [action]: 被激活的操作项 / The activated menu action.
   void _handleActionActivate(ChatContextMenuAction action) {
     if (action.hasSubActions) {
       setState(() {
@@ -94,6 +110,9 @@ class _ChatContextMenuPanelState extends State<ChatContextMenuPanel> {
     }
   }
 
+  /// 返回上一级菜单；若已在顶层则关闭整个菜单。
+  ///
+  /// Pops the top submenu level, or dismisses the menu when already at the root level.
   void _popSubmenu() {
     if (_submenuStack.isEmpty) {
       widget.onDismiss?.call();
@@ -179,15 +198,7 @@ class _ChatContextMenuPanelState extends State<ChatContextMenuPanel> {
                   action: ChatContextMenuAction(
                     id: '__back__',
                     label: '${widget.backLabel} · ${_submenuStack.last.label}',
-                    iconWidget: Text(
-                      '‹',
-                      style: TextStyle(
-                        color: theme.secondaryTextColor,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600,
-                        height: 1.0,
-                      ),
-                    ),
+                    icon: CupertinoIcons.chevron_left,
                     autoDismiss: false,
                   ),
                   layout: ChatContextMenuPanelLayout.verticalList,

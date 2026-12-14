@@ -1,6 +1,6 @@
 # chat_context_menu
 
-An enterprise-grade, **zero-dependency** Flutter context menu and high-performance selectable rich text package (`package:flutter/widgets.dart` only — no `material` or `cupertino` imports in `lib/`).
+An enterprise-grade, lightweight Flutter context menu and high-performance selectable rich text package built on `package:flutter/widgets.dart` with official `CupertinoIcons` (`cupertino_ui` / `cupertino_icons`) — zero `material` dependency in `lib/`.
 
 Designed for IM apps, 10,000+ message chat lists, desktop multi-pane apps, and rich interactive bubbles.
 
@@ -12,9 +12,9 @@ Designed for IM apps, 10,000+ message chat lists, desktop multi-pane apps, and r
 - **Zero-Idle-Memory for 10,000+ Chat Lists**: Idle list items allocate **zero** `GestureRecognizer`, **zero** `TextPainter`, **zero** `CompositedTransformTarget` (GPU `LeaderLayer`), **zero** `FocusNode`/`Shortcuts`, and **zero** `AnimationController`. Everything is created lazily on demand and disposed on close.
 - **Page-Level `ChatContextMenuGroupController`**: Control an entire `ListView.builder` with a single controller keyed by lightweight message `tag` (`showMenu(tag)`, `hideMenu()`, `isOpen(tag)`), keeping `O(visible mounted)` memory.
 - **Enterprise IM Suite Built In**:
-  - `ChatContextMenuTheme` (`InheritedTheme`) with automatic light/dark resolution.
-  - Built-in `ChatContextMenuPanel` (`grid`, `verticalList`, `horizontalBar`) with badges, shortcut hints, destructive styling, and drill-down `subActions`.
-  - Built-in `ChatContextMenuReactionBar` for quick emoji reactions + "more" button.
+  - `ChatContextMenuTheme` (`InheritedTheme`) with automatic light/dark resolution, host theme capture (`InheritedTheme.capture`), and clean `DefaultTextStyle` isolation.
+  - Built-in `ChatContextMenuPanel` (`grid`, `verticalList`, `horizontalBar`) with official `CupertinoIcons`, badges, shortcut hints, destructive styling, and drill-down `subActions`.
+  - iOS/Telegram-style **split dual-layer floating layout**: `ChatContextMenuReactionBar` floats as an independent pill bar with its own frosted-glass blur, separated from the arrowed `ChatContextMenuShell` action panel.
   - Frosted glass (`backdropBlurSigma`), modal barrier blur (`barrierBlurSigma`), anchor cutout (`excludeAnchorFromBarrier`) with scroll viewport & clip ancestor intersection, and anchor press scale (`activeAnchorScale`).
   - `ChatSelectableText` & `ChatSelectableText.rich` with drag handles, mobile `RawMagnifier`, edge auto-scroll, mouse drag / double-click / triple-click / right-click, desktop `Ctrl/Cmd+C` / `Ctrl/Cmd+A` / `Escape`, and zero-NPE lifecycle guards.
   - Legacy `.builder(anchorBuilder: (context, showMenu, hideMenu) => ...)` constructor retained for custom manual triggers.
@@ -159,7 +159,7 @@ ChatSelectableText.rich(
       onCloseMenu: hideMenu,
       actions: <ChatContextMenuAction>[
         ChatContextMenuAction(label: 'Copy', onPressed: () => copy(selectedText)),
-        ChatContextMenuAction(label: 'Select All', closeMenuOnTap: false, onPressed: selectAll),
+        ChatContextMenuAction(label: 'Select All', autoDismiss: false, onPressed: selectAll),
       ],
     );
   },
@@ -192,4 +192,4 @@ ChatContextMenuTheme(
 - `ChatContextMenuWrapper` is replaced by `ChatContextMenu` (declarative `child:` with built-in zero-conflict triggers) and `ChatContextMenu.builder(anchorBuilder: ..., menuBuilder: ...)` (manual trigger callback).
 - Flat visual/barrier/animation parameters on `ChatContextMenu` and `ChatSelectableText` are grouped into `style` (`menuStyle` on `ChatSelectableText`), `barrierStyle`, `animationConfig`, `triggerConfig`, and `selectionStyle`.
 - Unused `MobileTriggerMode` and `DesktopTriggerMode` enums are replaced by `ChatContextMenuTriggerConfig` and `ChatContextMenuChildHitBehavior`.
-- `lib/` no longer depends on `material_ui` or `cupertino_ui`; all core widgets run on pure `package:flutter/widgets.dart`.
+- `lib/` removes `material_ui` and deprecated `flutter/material.dart` / `flutter/cupertino.dart` imports; core widgets run on `package:flutter/widgets.dart` and import only `CupertinoIcons` from `package:cupertino_ui/cupertino_ui.dart`.

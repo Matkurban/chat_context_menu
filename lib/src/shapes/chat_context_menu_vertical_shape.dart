@@ -101,7 +101,19 @@ class ChatContextMenuVerticalShape extends ShapeBorder {
       return bodyPath;
     }
 
-    final double arrowX = left + arrowOffset;
+    final double cornerMargin = arrowDirection == ArrowVerticalDirection.up
+        ? (borderRadius.topLeft.x > borderRadius.topRight.x
+              ? borderRadius.topLeft.x
+              : borderRadius.topRight.x)
+        : (borderRadius.bottomLeft.x > borderRadius.bottomRight.x
+              ? borderRadius.bottomLeft.x
+              : borderRadius.bottomRight.x);
+    final double safeMargin = cornerMargin + arrowWidth / 2;
+    final double minX = left + safeMargin;
+    final double maxX = right - safeMargin;
+    final double arrowX = minX <= maxX
+        ? (left + arrowOffset).clamp(minX, maxX)
+        : (left + right) / 2;
     final Path arrowPath = Path();
     switch (arrowDirection) {
       case ArrowVerticalDirection.up:
