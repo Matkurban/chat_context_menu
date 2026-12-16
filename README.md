@@ -181,6 +181,7 @@ ChatContextMenuTheme(
     panelTheme: const ChatContextMenuPanelThemeData(
       gridCrossAxisCount: 4,
       backLabel: 'Back',
+      autofocusFirstItem: false,
     ),
     reactionTheme: const ChatContextMenuReactionThemeData(
       hoverScale: 1.25,

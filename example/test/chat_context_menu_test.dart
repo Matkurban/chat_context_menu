@@ -42,9 +42,7 @@ class _AnimationHarness extends StatelessWidget {
 }
 
 void main() {
-  testWidgets('ChatContextMenu builds and shows menu on long press', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('ChatContextMenu builds and shows menu on long press', (WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -58,10 +56,7 @@ void main() {
                     const Text('Delete'),
                     const Icon(Icons.copy),
                     const Icon(Icons.delete),
-                    ElevatedButton(
-                      onPressed: hideMenu,
-                      child: const Text('Close'),
-                    ),
+                    ElevatedButton(onPressed: hideMenu, child: const Text('Close')),
                   ],
                 );
               },
@@ -83,64 +78,60 @@ void main() {
     expect(find.byIcon(Icons.delete), findsOneWidget);
   });
 
-  testWidgets(
-    'Anchor stays tappable when barrier uses cutout (excludeAnchorFromBarrier)',
-    (WidgetTester tester) async {
-      const Key anchorKey = Key('anchor');
-      int anchorTaps = 0;
+  testWidgets('Anchor stays tappable when barrier uses cutout (excludeAnchorFromBarrier)', (
+    WidgetTester tester,
+  ) async {
+    const Key anchorKey = Key('anchor');
+    int anchorTaps = 0;
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: Align(
-              alignment: Alignment.bottomCenter,
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: 80),
-                child: ChatContextMenu(
-                  barrierStyle: const ChatContextMenuBarrierStyle(
-                    barrierColor: Colors.black54,
-                    excludeAnchorFromBarrier: true,
-                  ),
-                  menuBuilder: (BuildContext context, VoidCallback hideMenu) {
-                    return Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        const Text('Action'),
-                        ElevatedButton(
-                          onPressed: hideMenu,
-                          child: const Text('Close'),
-                        ),
-                      ],
-                    );
-                  },
-                  child: GestureDetector(
-                    key: anchorKey,
-                    onTap: () => anchorTaps++,
-                    behavior: HitTestBehavior.opaque,
-                    child: const SizedBox(
-                      width: 160,
-                      height: 56,
-                      child: Center(child: Text('anchor')),
-                    ),
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.bottomCenter,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 80),
+              child: ChatContextMenu(
+                barrierStyle: const ChatContextMenuBarrierStyle(
+                  barrierColor: Colors.black54,
+                  excludeAnchorFromBarrier: true,
+                ),
+                menuBuilder: (BuildContext context, VoidCallback hideMenu) {
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      const Text('Action'),
+                      ElevatedButton(onPressed: hideMenu, child: const Text('Close')),
+                    ],
+                  );
+                },
+                child: GestureDetector(
+                  key: anchorKey,
+                  onTap: () => anchorTaps++,
+                  behavior: HitTestBehavior.opaque,
+                  child: const SizedBox(
+                    width: 160,
+                    height: 56,
+                    child: Center(child: Text('anchor')),
                   ),
                 ),
               ),
             ),
           ),
         ),
-      );
+      ),
+    );
 
-      await tester.longPress(find.byKey(anchorKey));
-      await tester.pumpAndSettle();
+    await tester.longPress(find.byKey(anchorKey));
+    await tester.pumpAndSettle();
 
-      expect(find.text('Action'), findsOneWidget);
+    expect(find.text('Action'), findsOneWidget);
 
-      await tester.tap(find.byKey(anchorKey));
-      await tester.pump();
+    await tester.tap(find.byKey(anchorKey));
+    await tester.pump();
 
-      expect(anchorTaps, 1);
-    },
-  );
+    expect(anchorTaps, 1);
+  });
 
   testWidgets('hideMenu from ChatContextMenu.builder closes menu when open', (
     WidgetTester tester,
@@ -155,18 +146,10 @@ void main() {
               menuBuilder: (BuildContext context, VoidCallback hideMenu) {
                 return const Text('Menu open');
               },
-              anchorBuilder:
-                  (
-                    BuildContext context,
-                    VoidCallback showMenu,
-                    VoidCallback hideMenu,
-                  ) {
-                    hideMenuFromAnchor = hideMenu;
-                    return GestureDetector(
-                      onLongPress: showMenu,
-                      child: const Text('Open menu'),
-                    );
-                  },
+              anchorBuilder: (BuildContext context, VoidCallback showMenu, VoidCallback hideMenu) {
+                hideMenuFromAnchor = hideMenu;
+                return GestureDetector(onLongPress: showMenu, child: const Text('Open menu'));
+              },
             ),
           ),
         ),
@@ -197,9 +180,7 @@ void main() {
               barrierStyle: const ChatContextMenuBarrierStyle(
                 barrierColor: Colors.black54,
                 excludeAnchorFromBarrier: true,
-                barrierAnchorBorderRadius: BorderRadius.all(
-                  Radius.circular(12),
-                ),
+                barrierAnchorBorderRadius: BorderRadius.all(Radius.circular(12)),
               ),
               menuBuilder: (BuildContext context, VoidCallback hideMenu) {
                 return const Column(
@@ -225,33 +206,25 @@ void main() {
   });
 
   group('ChatContextMenuAnimationStyle', () {
-    test(
-      'scaleFade defaults to 150ms, cupertinoSheet to 335ms, none to 0ms',
-      () {
-        expect(
-          ChatContextMenuAnimationStyle.scaleFade.resolveDuration(null),
-          const Duration(milliseconds: 150),
-        );
-        expect(
-          ChatContextMenuAnimationStyle.cupertinoSheet.resolveDuration(null),
-          const Duration(milliseconds: 335),
-        );
-        expect(
-          ChatContextMenuAnimationStyle.none.resolveDuration(null),
-          Duration.zero,
-        );
-        expect(
-          ChatContextMenuAnimationStyle.cupertinoSheet.resolveDuration(
-            const Duration(milliseconds: 400),
-          ),
+    test('scaleFade defaults to 150ms, cupertinoSheet to 335ms, none to 0ms', () {
+      expect(
+        ChatContextMenuAnimationStyle.scaleFade.resolveDuration(null),
+        const Duration(milliseconds: 150),
+      );
+      expect(
+        ChatContextMenuAnimationStyle.cupertinoSheet.resolveDuration(null),
+        const Duration(milliseconds: 335),
+      );
+      expect(ChatContextMenuAnimationStyle.none.resolveDuration(null), Duration.zero);
+      expect(
+        ChatContextMenuAnimationStyle.cupertinoSheet.resolveDuration(
           const Duration(milliseconds: 400),
-        );
-      },
-    );
+        ),
+        const Duration(milliseconds: 400),
+      );
+    });
 
-    testWidgets('scaleFade shows menu with 150ms transitionDuration', (
-      WidgetTester tester,
-    ) async {
+    testWidgets('scaleFade shows menu with 150ms transitionDuration', (WidgetTester tester) async {
       await tester.pumpWidget(const _AnimationHarness());
 
       await tester.longPress(find.text('Long press me'));
@@ -264,38 +237,35 @@ void main() {
       );
     });
 
-    testWidgets(
-      'cupertinoSheet uses 335ms and works for vertical & horizontal',
-      (WidgetTester tester) async {
-        await tester.pumpWidget(
-          const _AnimationHarness(
-            style: ChatContextMenuAnimationStyle.cupertinoSheet,
-          ),
-        );
+    testWidgets('cupertinoSheet uses 335ms and works for vertical & horizontal', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        const _AnimationHarness(style: ChatContextMenuAnimationStyle.cupertinoSheet),
+      );
 
-        await tester.longPress(find.text('Long press me'));
-        await tester.pumpAndSettle();
+      await tester.longPress(find.text('Long press me'));
+      await tester.pumpAndSettle();
 
-        expect(find.text('Copy'), findsOneWidget);
-        expect(
-          ModalRoute.of(tester.element(find.text('Copy')))!.transitionDuration,
-          const Duration(milliseconds: 335),
-        );
+      expect(find.text('Copy'), findsOneWidget);
+      expect(
+        ModalRoute.of(tester.element(find.text('Copy')))!.transitionDuration,
+        const Duration(milliseconds: 335),
+      );
 
-        await tester.tapAt(const Offset(10, 10));
-        await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
 
-        await tester.pumpWidget(
-          const _AnimationHarness(
-            style: ChatContextMenuAnimationStyle.cupertinoSheet,
-            axis: Axis.horizontal,
-          ),
-        );
-        await tester.longPress(find.text('Long press me'));
-        await tester.pumpAndSettle();
-        expect(find.text('Copy'), findsOneWidget);
-      },
-    );
+      await tester.pumpWidget(
+        const _AnimationHarness(
+          style: ChatContextMenuAnimationStyle.cupertinoSheet,
+          axis: Axis.horizontal,
+        ),
+      );
+      await tester.longPress(find.text('Long press me'));
+      await tester.pumpAndSettle();
+      expect(find.text('Copy'), findsOneWidget);
+    });
 
     testWidgets('transitionsBuilder overrides built-in animation style', (
       WidgetTester tester,
@@ -328,9 +298,7 @@ void main() {
       expect(find.byKey(const Key('custom-transition')), findsOneWidget);
     });
 
-    testWidgets('explicit duration overrides style default', (
-      WidgetTester tester,
-    ) async {
+    testWidgets('explicit duration overrides style default', (WidgetTester tester) async {
       await tester.pumpWidget(
         const _AnimationHarness(
           style: ChatContextMenuAnimationStyle.cupertinoSheet,
@@ -349,9 +317,7 @@ void main() {
   });
 
   group('ChatContextMenuPositionMode.pointer', () {
-    testWidgets('vertical menu anchors at pointer click position', (
-      WidgetTester tester,
-    ) async {
+    testWidgets('vertical menu anchors at pointer click position', (WidgetTester tester) async {
       const Key anchorKey = Key('pointer-vertical-anchor');
       const double spacing = 6.0;
 
@@ -367,11 +333,7 @@ void main() {
                   spacing: spacing,
                 ),
                 menuBuilder: (BuildContext context, VoidCallback hideMenu) {
-                  return const SizedBox(
-                    width: 80,
-                    height: 32,
-                    child: Text('Copy'),
-                  );
+                  return const SizedBox(width: 80, height: 32, child: Text('Copy'));
                 },
                 child: const SizedBox(key: anchorKey, width: 300, height: 160),
               ),
@@ -394,9 +356,7 @@ void main() {
       expect(menuRect.top, lessThan(anchorRect.bottom));
     });
 
-    testWidgets('horizontal menu anchors at pointer click position', (
-      WidgetTester tester,
-    ) async {
+    testWidgets('horizontal menu anchors at pointer click position', (WidgetTester tester) async {
       const Key anchorKey = Key('pointer-horizontal-anchor');
       const double spacing = 6.0;
 
@@ -412,11 +372,7 @@ void main() {
                   spacing: spacing,
                 ),
                 menuBuilder: (BuildContext context, VoidCallback hideMenu) {
-                  return const SizedBox(
-                    width: 80,
-                    height: 40,
-                    child: Text('Copy'),
-                  );
+                  return const SizedBox(width: 80, height: 40, child: Text('Copy'));
                 },
                 child: const SizedBox(key: anchorKey, width: 300, height: 160),
               ),

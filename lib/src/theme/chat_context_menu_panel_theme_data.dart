@@ -15,6 +15,7 @@ class ChatContextMenuPanelThemeData {
   /// - [listMinWidth]: 纵向列表最小宽度 / Minimum logical width of vertical list layout.
   /// - [listMaxWidth]: 纵向列表最大宽度 / Maximum logical width of vertical list layout.
   /// - [backLabel]: 二级子菜单返回按钮默认前缀文案 / Default prefix label for submenu back navigation.
+  /// - [autofocusFirstItem]: 面板打开时是否自动聚焦第 1 个菜单项（或内嵌子菜单返回项），默认 `false` / Whether to autofocus the first action tile (or inline submenu back tile) when the panel opens, defaults to `false`.
   /// - [submenuMode]: 二级子菜单默认呈现模式，默认 [ChatContextMenuSubmenuMode.adaptive] / Default submenu presentation mode, defaults to [ChatContextMenuSubmenuMode.adaptive].
   /// - [adaptiveSubmenuBreakpoint]: `adaptive` 模式下切换级联与内嵌的视口宽度阈值 / Viewport width threshold switching between cascading and inline in `adaptive` mode.
   /// - [cascadingSubmenuGap]: 父面板与独立侧边级联子面板之间的间距 / Spacing gap between parent panel and cascading submenu overlay.
@@ -41,6 +42,7 @@ class ChatContextMenuPanelThemeData {
     this.listMinWidth = 184.0,
     this.listMaxWidth = 260.0,
     this.backLabel = 'Back',
+    this.autofocusFirstItem = false,
     this.submenuMode = ChatContextMenuSubmenuMode.adaptive,
     this.adaptiveSubmenuBreakpoint = 600.0,
     this.cascadingSubmenuGap = 6.0,
@@ -77,6 +79,9 @@ class ChatContextMenuPanelThemeData {
 
   /// 二级子菜单返回按钮默认前缀文案 / Default back button label in nested submenus.
   final String backLabel;
+
+  /// 面板打开时是否自动聚焦首项（默认 `false`，避免桌面端默认高亮第 1 项） / Whether to autofocus the first item on open (defaults to `false` to avoid desktop initial focus highlight).
+  final bool autofocusFirstItem;
 
   /// 二级子菜单默认呈现模式 / Default submenu presentation mode.
   final ChatContextMenuSubmenuMode submenuMode;
@@ -148,6 +153,7 @@ class ChatContextMenuPanelThemeData {
   /// - [listMinWidth]: 覆盖列表最小宽度 / Overrides [listMinWidth].
   /// - [listMaxWidth]: 覆盖列表最大宽度 / Overrides [listMaxWidth].
   /// - [backLabel]: 覆盖返回按钮前缀文案 / Overrides [backLabel].
+  /// - [autofocusFirstItem]: 覆盖首项自动聚焦开关 / Overrides [autofocusFirstItem].
   /// - [submenuMode]: 覆盖二级子菜单呈现模式 / Overrides [submenuMode].
   /// - [adaptiveSubmenuBreakpoint]: 覆盖自适应切换宽度阈值 / Overrides [adaptiveSubmenuBreakpoint].
   /// - [cascadingSubmenuGap]: 覆盖级联子面板间距 / Overrides [cascadingSubmenuGap].
@@ -164,6 +170,7 @@ class ChatContextMenuPanelThemeData {
     double? listMinWidth,
     double? listMaxWidth,
     String? backLabel,
+    bool? autofocusFirstItem,
     ChatContextMenuSubmenuMode? submenuMode,
     double? adaptiveSubmenuBreakpoint,
     double? cascadingSubmenuGap,
@@ -191,6 +198,7 @@ class ChatContextMenuPanelThemeData {
       listMinWidth: listMinWidth ?? this.listMinWidth,
       listMaxWidth: listMaxWidth ?? this.listMaxWidth,
       backLabel: backLabel ?? this.backLabel,
+      autofocusFirstItem: autofocusFirstItem ?? this.autofocusFirstItem,
       submenuMode: submenuMode ?? this.submenuMode,
       adaptiveSubmenuBreakpoint: adaptiveSubmenuBreakpoint ?? this.adaptiveSubmenuBreakpoint,
       cascadingSubmenuGap: cascadingSubmenuGap ?? this.cascadingSubmenuGap,
@@ -226,6 +234,7 @@ class ChatContextMenuPanelThemeData {
         other.listMinWidth == listMinWidth &&
         other.listMaxWidth == listMaxWidth &&
         other.backLabel == backLabel &&
+        other.autofocusFirstItem == autofocusFirstItem &&
         other.submenuMode == submenuMode &&
         other.adaptiveSubmenuBreakpoint == adaptiveSubmenuBreakpoint &&
         other.cascadingSubmenuGap == cascadingSubmenuGap &&
@@ -255,6 +264,7 @@ class ChatContextMenuPanelThemeData {
     listMinWidth,
     listMaxWidth,
     backLabel,
+    autofocusFirstItem,
     submenuMode,
     adaptiveSubmenuBreakpoint,
     cascadingSubmenuGap,

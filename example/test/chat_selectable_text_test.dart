@@ -20,10 +20,7 @@ class _MenuActionTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            const Icon(Icons.circle_outlined, size: 20),
-            Text(label),
-          ],
+          children: <Widget>[const Icon(Icons.circle_outlined, size: 20), Text(label)],
         ),
       ),
     );
@@ -52,9 +49,7 @@ void main() {
                 ),
                 child: ChatSelectableText(
                   text,
-                  menuStyle: const ChatContextMenuStyle(
-                    horizontalMargin: horizontalMargin,
-                  ),
+                  menuStyle: const ChatContextMenuStyle(horizontalMargin: horizontalMargin),
                   menuBuilder:
                       (
                         BuildContext context,
@@ -66,10 +61,7 @@ void main() {
                           mainAxisSize: MainAxisSize.min,
                           children: <Widget>[
                             _MenuActionTile(label: 'Copy', onTap: hideMenu),
-                            _MenuActionTile(
-                              label: 'Select All',
-                              onTap: selectAll,
-                            ),
+                            _MenuActionTile(label: 'Select All', onTap: selectAll),
                             _MenuActionTile(label: 'Search', onTap: hideMenu),
                             _MenuActionTile(label: 'Share', onTap: hideMenu),
                           ],
@@ -92,19 +84,13 @@ void main() {
     expect(shellFinder, findsOneWidget);
 
     final Rect menuRect = tester.getRect(shellFinder);
-    final double screenWidth =
-        tester.view.physicalSize.width / tester.view.devicePixelRatio;
+    final double screenWidth = tester.view.physicalSize.width / tester.view.devicePixelRatio;
 
     expect(menuRect.left, greaterThanOrEqualTo(horizontalMargin - 1));
-    expect(
-      menuRect.right,
-      lessThanOrEqualTo(screenWidth - horizontalMargin + 1),
-    );
+    expect(menuRect.right, lessThanOrEqualTo(screenWidth - horizontalMargin + 1));
   });
 
-  testWidgets('cupertinoSheet opens selection menu cleanly', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('cupertinoSheet opens selection menu cleanly', (WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -121,10 +107,7 @@ void main() {
                     VoidCallback hideMenu,
                     VoidCallback selectAll,
                   ) {
-                    return TextButton(
-                      onPressed: hideMenu,
-                      child: const Text('Copy'),
-                    );
+                    return TextButton(onPressed: hideMenu, child: const Text('Copy'));
                   },
             ),
           ),
@@ -139,9 +122,7 @@ void main() {
     expect(find.byType(ChatContextMenuShell), findsOneWidget);
   });
 
-  testWidgets('right click activates selection and shows the menu', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('right click activates selection and shows the menu', (WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -155,10 +136,7 @@ void main() {
                     VoidCallback hideMenu,
                     VoidCallback selectAll,
                   ) {
-                    return TextButton(
-                      onPressed: hideMenu,
-                      child: const Text('Copy'),
-                    );
+                    return TextButton(onPressed: hideMenu, child: const Text('Copy'));
                   },
             ),
           ),
@@ -166,18 +144,13 @@ void main() {
       ),
     );
 
-    await tester.tap(
-      find.byType(ChatSelectableText),
-      buttons: kSecondaryButton,
-    );
+    await tester.tap(find.byType(ChatSelectableText), buttons: kSecondaryButton);
     await tester.pumpAndSettle();
 
     expect(find.text('Copy'), findsOneWidget);
   });
 
-  testWidgets('axis horizontal places the menu beside the selection', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('axis horizontal places the menu beside the selection', (WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -185,10 +158,7 @@ void main() {
             alignment: Alignment.centerLeft,
             child: ChatSelectableText(
               'Short',
-              menuStyle: const ChatContextMenuStyle(
-                axis: Axis.horizontal,
-                spacing: 0.0,
-              ),
+              menuStyle: const ChatContextMenuStyle(axis: Axis.horizontal, spacing: 0.0),
               menuBuilder:
                   (
                     BuildContext context,
@@ -196,10 +166,7 @@ void main() {
                     VoidCallback hideMenu,
                     VoidCallback selectAll,
                   ) {
-                    return TextButton(
-                      onPressed: hideMenu,
-                      child: const Text('Copy'),
-                    );
+                    return TextButton(onPressed: hideMenu, child: const Text('Copy'));
                   },
             ),
           ),
@@ -216,15 +183,10 @@ void main() {
     final Rect menuRect = tester.getRect(find.text('Copy'));
 
     expect(menuRect.left, greaterThan(textRect.right));
-    expect(
-      menuRect.center.dy,
-      moreOrLessEquals(textRect.center.dy, epsilon: 30),
-    );
+    expect(menuRect.center.dy, moreOrLessEquals(textRect.center.dy, epsilon: 30));
   });
 
-  testWidgets('mouse drag selects text and shows the menu on release', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('mouse drag selects text and shows the menu on release', (WidgetTester tester) async {
     String lastSelection = '';
     await tester.pumpWidget(
       MaterialApp(
@@ -240,10 +202,7 @@ void main() {
                     VoidCallback hideMenu,
                     VoidCallback selectAll,
                   ) {
-                    return TextButton(
-                      onPressed: hideMenu,
-                      child: const Text('Copy'),
-                    );
+                    return TextButton(onPressed: hideMenu, child: const Text('Copy'));
                   },
             ),
           ),
@@ -271,9 +230,7 @@ void main() {
     expect(lastSelection, startsWith('Drag with'));
   });
 
-  testWidgets('double click selects the word under the pointer', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('double click selects the word under the pointer', (WidgetTester tester) async {
     String lastSelection = '';
     await tester.pumpWidget(
       MaterialApp(
@@ -289,10 +246,7 @@ void main() {
                     VoidCallback hideMenu,
                     VoidCallback selectAll,
                   ) {
-                    return TextButton(
-                      onPressed: hideMenu,
-                      child: const Text('Copy'),
-                    );
+                    return TextButton(onPressed: hideMenu, child: const Text('Copy'));
                   },
             ),
           ),
@@ -311,9 +265,7 @@ void main() {
     expect(find.text('Copy'), findsOneWidget);
   });
 
-  testWidgets('triple click selects the whole paragraph', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('triple click selects the whole paragraph', (WidgetTester tester) async {
     String lastSelection = '';
     await tester.pumpWidget(
       MaterialApp(
@@ -329,10 +281,7 @@ void main() {
                     VoidCallback hideMenu,
                     VoidCallback selectAll,
                   ) {
-                    return TextButton(
-                      onPressed: hideMenu,
-                      child: const Text('Copy'),
-                    );
+                    return TextButton(onPressed: hideMenu, child: const Text('Copy'));
                   },
             ),
           ),
@@ -341,8 +290,7 @@ void main() {
     );
 
     final Offset tapPoint =
-        tester.getTopLeft(find.byType(ChatSelectableText)) +
-        const Offset(147, 8);
+        tester.getTopLeft(find.byType(ChatSelectableText)) + const Offset(147, 8);
     await tester.tapAt(tapPoint);
     await tester.pump(const Duration(milliseconds: 50));
     await tester.tapAt(tapPoint);
@@ -354,109 +302,99 @@ void main() {
     expect(find.text('Copy'), findsOneWidget);
   });
 
-  testWidgets(
-    'ChatSelectableText vertical pointer mode anchors menu at click position',
-    (WidgetTester tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: Center(
-              child: SizedBox(
-                width: 320,
-                child: ChatSelectableText(
-                  'Line one of a multi-line selectable text block\n'
-                  'Line two of a multi-line selectable text block\n'
-                  'Line three of a multi-line selectable text block\n'
-                  'Line four of a multi-line selectable text block',
-                  menuStyle: const ChatContextMenuStyle(
-                    positionMode: ChatContextMenuPositionMode.pointer,
-                    axis: Axis.vertical,
-                    spacing: 4.0,
-                  ),
-                  menuBuilder:
-                      (
-                        BuildContext context,
-                        String selectedText,
-                        VoidCallback hideMenu,
-                        VoidCallback selectAll,
-                      ) {
-                        return const SizedBox(
-                          width: 80,
-                          height: 32,
-                          child: Text('Copy'),
-                        );
-                      },
+  testWidgets('ChatSelectableText vertical pointer mode anchors menu at click position', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 320,
+              child: ChatSelectableText(
+                'Line one of a multi-line selectable text block\n'
+                'Line two of a multi-line selectable text block\n'
+                'Line three of a multi-line selectable text block\n'
+                'Line four of a multi-line selectable text block',
+                menuStyle: const ChatContextMenuStyle(
+                  positionMode: ChatContextMenuPositionMode.pointer,
+                  axis: Axis.vertical,
+                  spacing: 4.0,
                 ),
+                menuBuilder:
+                    (
+                      BuildContext context,
+                      String selectedText,
+                      VoidCallback hideMenu,
+                      VoidCallback selectAll,
+                    ) {
+                      return const SizedBox(width: 80, height: 32, child: Text('Copy'));
+                    },
               ),
             ),
           ),
         ),
-      );
+      ),
+    );
 
-      final Rect textRect = tester.getRect(find.byType(ChatSelectableText));
-      final Offset tapPoint = textRect.topLeft + const Offset(40, 36);
+    final Rect textRect = tester.getRect(find.byType(ChatSelectableText));
+    final Offset tapPoint = textRect.topLeft + const Offset(40, 36);
 
-      await tester.tapAt(tapPoint, buttons: kSecondaryButton);
-      await tester.pumpAndSettle();
+    await tester.tapAt(tapPoint, buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
 
-      final Finder shellFinder = find.byType(ChatContextMenuShell);
-      expect(shellFinder, findsOneWidget);
+    final Finder shellFinder = find.byType(ChatContextMenuShell);
+    expect(shellFinder, findsOneWidget);
 
-      final Rect menuRect = tester.getRect(shellFinder);
-      expect(menuRect.center.dx, closeTo(tapPoint.dx, 2.0));
-      expect(menuRect.bottom, closeTo(tapPoint.dy - 4.0, 2.0));
-    },
-  );
+    final Rect menuRect = tester.getRect(shellFinder);
+    expect(menuRect.center.dx, closeTo(tapPoint.dx, 2.0));
+    expect(menuRect.bottom, closeTo(tapPoint.dy - 4.0, 2.0));
+  });
 
-  testWidgets(
-    'ChatSelectableText horizontal pointer mode anchors menu at click position',
-    (WidgetTester tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: Center(
-              child: SizedBox(
-                width: 320,
-                child: ChatSelectableText(
-                  'A wide selectable text block that spans across the container width',
-                  menuStyle: const ChatContextMenuStyle(
-                    positionMode: ChatContextMenuPositionMode.pointer,
-                    axis: Axis.horizontal,
-                    spacing: 4.0,
-                  ),
-                  menuBuilder:
-                      (
-                        BuildContext context,
-                        String selectedText,
-                        VoidCallback hideMenu,
-                        VoidCallback selectAll,
-                      ) {
-                        return const SizedBox(
-                          width: 80,
-                          height: 32,
-                          child: Text('Copy'),
-                        );
-                      },
+  testWidgets('ChatSelectableText horizontal pointer mode anchors menu at click position', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 320,
+              child: ChatSelectableText(
+                'A wide selectable text block that spans across the container width',
+                menuStyle: const ChatContextMenuStyle(
+                  positionMode: ChatContextMenuPositionMode.pointer,
+                  axis: Axis.horizontal,
+                  spacing: 4.0,
                 ),
+                menuBuilder:
+                    (
+                      BuildContext context,
+                      String selectedText,
+                      VoidCallback hideMenu,
+                      VoidCallback selectAll,
+                    ) {
+                      return const SizedBox(width: 80, height: 32, child: Text('Copy'));
+                    },
               ),
             ),
           ),
         ),
-      );
+      ),
+    );
 
-      final Rect textRect = tester.getRect(find.byType(ChatSelectableText));
-      final Offset tapPoint = textRect.topLeft + const Offset(30, 12);
+    final Rect textRect = tester.getRect(find.byType(ChatSelectableText));
+    final Offset tapPoint = textRect.topLeft + const Offset(30, 12);
 
-      await tester.tapAt(tapPoint, buttons: kSecondaryButton);
-      await tester.pumpAndSettle();
+    await tester.tapAt(tapPoint, buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
 
-      final Finder shellFinder = find.byType(ChatContextMenuShell);
-      expect(shellFinder, findsOneWidget);
+    final Finder shellFinder = find.byType(ChatContextMenuShell);
+    expect(shellFinder, findsOneWidget);
 
-      final Rect menuRect = tester.getRect(shellFinder);
-      expect(menuRect.left, closeTo(tapPoint.dx + 0.5 + 4.0, 2.0));
-      expect(menuRect.left, lessThan(textRect.right));
-      expect(menuRect.center.dy, closeTo(tapPoint.dy, 2.0));
-    },
-  );
+    final Rect menuRect = tester.getRect(shellFinder);
+    expect(menuRect.left, closeTo(tapPoint.dx + 0.5 + 4.0, 2.0));
+    expect(menuRect.left, lessThan(textRect.right));
+    expect(menuRect.center.dy, closeTo(tapPoint.dy, 2.0));
+  });
 }

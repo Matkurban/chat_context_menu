@@ -26,6 +26,7 @@ class ChatContextMenuPanelBody extends StatelessWidget {
   /// - [gridItemWidth]: 宫格单项宽度 / Logical width of each grid cell.
   /// - [listMinWidth]: 纵向列表最小宽度 / Minimum logical width of vertical list layout.
   /// - [listMaxWidth]: 纵向列表最大宽度 / Maximum logical width of vertical list layout.
+  /// - [autofocusFirstItem]: 是否自动聚焦首项（或内嵌子菜单返回项） / Whether to autofocus the first action tile (or inline submenu back tile).
   /// - [useCascading]: 是否处于独立侧边级联模式 / Whether cascading submenu mode is active.
   /// - [activeCascadingActionId]: 顶层当前展开级联子菜单的动作 ID / Active root action ID currently open in cascading mode.
   /// - [onPopSubmenu]: 内嵌返回按钮点击回调 / Callback invoked when tapping the inline back button.
@@ -42,6 +43,7 @@ class ChatContextMenuPanelBody extends StatelessWidget {
     required this.gridItemWidth,
     required this.listMinWidth,
     required this.listMaxWidth,
+    required this.autofocusFirstItem,
     required this.useCascading,
     this.activeCascadingActionId,
     required this.onPopSubmenu,
@@ -75,6 +77,9 @@ class ChatContextMenuPanelBody extends StatelessWidget {
 
   /// 纵向列表最大宽度 / Maximum width for vertical list.
   final double listMaxWidth;
+
+  /// 是否自动聚焦首项（或内嵌子菜单返回项） / Whether to autofocus the first action tile (or inline submenu back tile).
+  final bool autofocusFirstItem;
 
   /// 是否启用独立侧边级联模式 / Whether cascading submenu mode is active.
   final bool useCascading;
@@ -114,7 +119,7 @@ class ChatContextMenuPanelBody extends StatelessWidget {
                       child: ChatContextMenuActionTile(
                         action: actions[rowIndex * safeColumns + colIndex],
                         layout: ChatContextMenuPanelLayout.grid,
-                        autofocus: rowIndex == 0 && colIndex == 0,
+                        autofocus: autofocusFirstItem && rowIndex == 0 && colIndex == 0,
                         isHighlighted:
                             useCascading &&
                             activeCascadingActionId ==
@@ -154,7 +159,7 @@ class ChatContextMenuPanelBody extends StatelessWidget {
               ChatContextMenuActionTile(
                 action: actions[i],
                 layout: ChatContextMenuPanelLayout.horizontalBar,
-                autofocus: i == 0,
+                autofocus: autofocusFirstItem && i == 0,
                 isHighlighted:
                     useCascading && activeCascadingActionId == (actions[i].id ?? actions[i].label),
                 onActivate: () {},
@@ -188,7 +193,7 @@ class ChatContextMenuPanelBody extends StatelessWidget {
                       autoDismiss: false,
                     ),
                     layout: ChatContextMenuPanelLayout.verticalList,
-                    autofocus: true,
+                    autofocus: autofocusFirstItem,
                     onActivate: onPopSubmenu,
                   ),
                   Container(
@@ -207,7 +212,7 @@ class ChatContextMenuPanelBody extends StatelessWidget {
                   ChatContextMenuActionTile(
                     action: actions[i],
                     layout: ChatContextMenuPanelLayout.verticalList,
-                    autofocus: !inSubmenu && i == 0,
+                    autofocus: autofocusFirstItem && !inSubmenu && i == 0,
                     isHighlighted:
                         useCascading &&
                         activeCascadingActionId == (actions[i].id ?? actions[i].label),

@@ -76,6 +76,6 @@ const ChatContextMenu.builder({
 
 * `ChatContextMenuAction`: `id`, `label`, `icon`, `onPressed`, `isDestructive`, `enabled`, `autoDismiss`, `shortcutLabel`, `badge`, `subActions`.
 * `ChatContextMenuReaction`: `id`, `emoji`, `icon`, `isSelected`, `onTap`, `semanticsLabel`.
-* `ChatContextMenuPanel`: renders `actions` in `grid` / `verticalList` / `horizontalBar` with automatic `subActions` drill-down navigation.
+* `ChatContextMenuPanel`: renders `actions` in `grid` / `verticalList` / `horizontalBar` with automatic `subActions` drill-down navigation and optional `autofocusFirstItem` (inherits `ChatContextMenuPanelThemeData.autofocusFirstItem`, default `false`).
 * `ChatContextMenuReactionBar`: renders `reactions` + optional `onMoreTap`.
 * `ChatContextMenuShell`: renders the arrowed `ShapeBorder` container with optional `backdropBlurSigma` frosted glass.

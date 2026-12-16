@@ -30,6 +30,7 @@ class ChatContextMenuPanel extends StatefulWidget {
   /// - [listMinWidth]: 可选纵向列表最小宽度；为空时继承 `panelTheme.listMinWidth` / Optional vertical list minimum width; inherits `panelTheme` when null.
   /// - [listMaxWidth]: 可选纵向列表最大宽度；为空时继承 `panelTheme.listMaxWidth` / Optional vertical list maximum width; inherits `panelTheme` when null.
   /// - [backLabel]: 可选内嵌二级子菜单顶部返回按钮前缀文案；为空时继承 `panelTheme.backLabel` / Optional inline submenu back label; inherits `panelTheme` when null.
+  /// - [autofocusFirstItem]: 可选首项自动聚焦开关；为空时继承 `panelTheme.autofocusFirstItem`（默认 `false`） / Optional first-item autofocus toggle; inherits `panelTheme.autofocusFirstItem` (`false` by default) when null.
   /// - [submenuMode]: 可选二级子菜单呈现模式；为空时继承 `panelTheme.submenuMode` / Optional submenu presentation mode; inherits `panelTheme.submenuMode` when null.
   /// - [submenuShellStyle]: 透传给独立级联子面板的外壳视觉样式 / Shell visual tokens forwarded to cascading submenu overlays.
   /// - [sizeAlignment]: 容器形变与切换栈的锚点对齐基准，默认 [Alignment.topLeft] / Anchor alignment for container size morphing and switcher stacking.
@@ -46,6 +47,7 @@ class ChatContextMenuPanel extends StatefulWidget {
     this.listMinWidth,
     this.listMaxWidth,
     this.backLabel,
+    this.autofocusFirstItem,
     this.submenuMode,
     this.submenuShellStyle,
     this.sizeAlignment = Alignment.topLeft,
@@ -75,6 +77,9 @@ class ChatContextMenuPanel extends StatefulWidget {
 
   /// 可选内嵌二级子菜单返回项的文案前缀 / Optional back navigation label prefix inside inline submenus.
   final String? backLabel;
+
+  /// 可选首项自动聚焦开关；为空时继承 `panelTheme.autofocusFirstItem` / Optional first-item autofocus flag; inherits `panelTheme.autofocusFirstItem` when null.
+  final bool? autofocusFirstItem;
 
   /// 可选二级子菜单呈现模式 / Optional submenu presentation mode (`inline`, `cascading`, or `adaptive`).
   final ChatContextMenuSubmenuMode? submenuMode;
@@ -132,12 +137,7 @@ class _ChatContextMenuPanelState extends State<ChatContextMenuPanel> {
     }
   }
 
-  /// 监听主菜单进退场状态，在主面板退场第 0 帧同步触发级联子面板更快收起。
-  ///
-  /// Listens to parent menu animation status to trigger synchronized cascading submenu exit on frame 0 of reverse.
-  ///
-  /// **参数 / Parameters:**
-  /// - [status]: 父级菜单动画状态 / Current status of [widget.parentAnimation].
+  /// 监听主菜单进退场状态，在主面板退场第 0 帧同步触发级联子面板收起 / Syncs cascading submenu exit on parent reverse frame 0.
   void _handleParentAnimationStatus(AnimationStatus status) {
     if (status == AnimationStatus.reverse) {
       final Duration? stagger = mounted
@@ -296,6 +296,7 @@ class _ChatContextMenuPanelState extends State<ChatContextMenuPanel> {
     final ChatContextMenuThemeData theme = ChatContextMenuTheme.resolve(context);
     final ChatContextMenuPanelThemeData panel = theme.panelTheme;
     final ChatContextMenuMotionThemeData motion = theme.motionTheme;
+    final bool effectiveAutofocusFirstItem = widget.autofocusFirstItem ?? panel.autofocusFirstItem;
     final ChatContextMenuSubmenuMode effectiveMode = widget.submenuMode ?? panel.submenuMode;
     final double viewportWidth = MediaQuery.maybeSizeOf(context)?.width ?? 0.0;
     final bool useCascading = switch (effectiveMode) {
@@ -396,6 +397,7 @@ class _ChatContextMenuPanelState extends State<ChatContextMenuPanel> {
           gridItemWidth: widget.gridItemWidth ?? panel.gridItemWidth,
           listMinWidth: widget.listMinWidth ?? panel.listMinWidth,
           listMaxWidth: widget.listMaxWidth ?? panel.listMaxWidth,
+          autofocusFirstItem: effectiveAutofocusFirstItem,
           useCascading: useCascading,
           activeCascadingActionId: _cascadingCoordinator?.activeActionIdAtLevel(0),
           onPopSubmenu: _popSubmenu,
@@ -435,7 +437,11 @@ class _ChatContextMenuPanelState extends State<ChatContextMenuPanel> {
               },
             ),
           },
-          child: switcherBody,
+          child: Focus(
+            autofocus: !effectiveAutofocusFirstItem,
+            skipTraversal: true,
+            child: switcherBody,
+          ),
         ),
       ),
     );

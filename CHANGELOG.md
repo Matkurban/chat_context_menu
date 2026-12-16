@@ -1,3 +1,7 @@
+## 5.0.1
+
+* **Opt-in First-Item Autofocus (`autofocusFirstItem`)**: Added `autofocusFirstItem` (default `false`) to `ChatContextMenuPanelThemeData` and optional `autofocusFirstItem` override to `ChatContextMenuPanel`, preventing desktop platforms (`FocusHighlightMode.traditional`) from highlighting the first menu item with `theme.hoverColor` on open while keeping `Escape` dismissal and arrow-key (`ArrowDown` / `ArrowUp` / `ArrowLeft` / `ArrowRight`) keyboard navigation working via a `skipTraversal: true` panel focus host.
+
 ## 5.0.0
 
 ### Breaking Changes ⚠️
