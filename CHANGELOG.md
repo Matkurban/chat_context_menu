@@ -1,3 +1,7 @@
+## 5.0.2
+
+* **Shrink-to-Fit Single-Row Grid Panel Width**: Fixed `ChatContextMenuPanelBody` (`ChatContextMenuPanelLayout.grid`) padding trailing empty `SizedBox(width: gridItemWidth)` placeholders when `actions.length < gridCrossAxisCount` (single-row grid). Single-row grids now clamp `effectiveColumns` to `actions.length` so panel width tightly matches the actual action count, while multi-row grids (`rowCount > 1`) continue to pad the last row for column alignment and empty action lists render safely without placeholders.
+
 ## 5.0.1
 
 * **Opt-in First-Item Autofocus (`autofocusFirstItem`)**: Added `autofocusFirstItem` (default `false`) to `ChatContextMenuPanelThemeData` and optional `autofocusFirstItem` override to `ChatContextMenuPanel`, preventing desktop platforms (`FocusHighlightMode.traditional`) from highlighting the first menu item with `theme.hoverColor` on open while keeping `Escape` dismissal and arrow-key (`ArrowDown` / `ArrowUp` / `ArrowLeft` / `ArrowRight`) keyboard navigation working via a `skipTraversal: true` panel focus host.

@@ -102,7 +102,10 @@ class ChatContextMenuPanelBody extends StatelessWidget {
     final ChatContextMenuThemeData theme = ChatContextMenuTheme.resolve(context);
     final ChatContextMenuPanelThemeData panel = theme.panelTheme;
     final int safeColumns = gridCrossAxisCount < 1 ? 1 : gridCrossAxisCount;
-    final int rowCount = (actions.length / safeColumns).ceil();
+    final int effectiveColumns = actions.length < safeColumns
+        ? (actions.isEmpty ? 1 : actions.length)
+        : safeColumns;
+    final int rowCount = actions.isEmpty ? 0 : (actions.length / effectiveColumns).ceil();
 
     return switch (layout) {
       ChatContextMenuPanelLayout.grid => Column(
@@ -112,32 +115,34 @@ class ChatContextMenuPanelBody extends StatelessWidget {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                for (int colIndex = 0; colIndex < safeColumns; colIndex++)
-                  if (rowIndex * safeColumns + colIndex < actions.length)
+                for (int colIndex = 0; colIndex < effectiveColumns; colIndex++)
+                  if (rowIndex * effectiveColumns + colIndex < actions.length)
                     SizedBox(
                       width: gridItemWidth,
                       child: ChatContextMenuActionTile(
-                        action: actions[rowIndex * safeColumns + colIndex],
+                        action: actions[rowIndex * effectiveColumns + colIndex],
                         layout: ChatContextMenuPanelLayout.grid,
                         autofocus: autofocusFirstItem && rowIndex == 0 && colIndex == 0,
                         isHighlighted:
                             useCascading &&
                             activeCascadingActionId ==
-                                (actions[rowIndex * safeColumns + colIndex].id ??
-                                    actions[rowIndex * safeColumns + colIndex].label),
+                                (actions[rowIndex * effectiveColumns + colIndex].id ??
+                                    actions[rowIndex * effectiveColumns + colIndex].label),
                         onActivate: () {},
-                        onActivateWithContext: (BuildContext tileCtx) =>
-                            onActivateAction(actions[rowIndex * safeColumns + colIndex], tileCtx),
+                        onActivateWithContext: (BuildContext tileCtx) => onActivateAction(
+                          actions[rowIndex * effectiveColumns + colIndex],
+                          tileCtx,
+                        ),
                         onHoverChanged: onHoverAction == null
                             ? null
                             : (bool h, BuildContext tileCtx) => onHoverAction!(
-                                actions[rowIndex * safeColumns + colIndex],
+                                actions[rowIndex * effectiveColumns + colIndex],
                                 h,
                                 tileCtx,
                               ),
                       ),
                     )
-                  else
+                  else if (rowCount > 1)
                     SizedBox(width: gridItemWidth),
               ],
             ),

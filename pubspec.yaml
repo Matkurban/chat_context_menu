@@ -1,6 +1,6 @@
 name: chat_context_menu
 description: "An enterprise-grade Flutter chat context menu and selectable rich text package with zero-overhead list optimization, gesture-arena conflict resolution, adaptive theming, and customizable layouts."
-version: 5.0.1
+version: 5.0.2
 homepage: https://github.com/Matkurban/chat_context_menu.git
 repository: https://github.com/Matkurban/chat_context_menu.git
 topics:
